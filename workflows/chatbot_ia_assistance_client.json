@@ -1,0 +1,1233 @@
+{
+  "name": "Chatbot IA - Assistance client (Odoo eCommerce)",
+  "id": "ecomChatbotIA01",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Chatbot IA d'assistance client\nDéclenché par le widget de chat du site Odoo (module **ecom_n8n_integration**, route `/ecom_chatbot/message`).\n\n1. Analyse de l'intention par Gemini\n2. Routage métier (stock, suivi de commande, retour SAV, statut de retour, conseiller, général)\n3. Appels JSON-RPC à Odoo en temps réel\n4. Réponse rédigée par l'agent IA (mémoire de conversation)\n5. Réponse renvoyée au site Odoo",
+        "height": 300,
+        "width": 560,
+        "color": 5
+      },
+      "id": "b0b7fd25-e1e9-4607-a267-f914eda26d68",
+      "name": "Note 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -380,
+        -260
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "odoo-chatbot",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "8f9fb20e-66a5-4331-8209-c2465067561b",
+      "name": "Webhook Odoo - Message chatbot",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -360,
+        200
+      ],
+      "webhookId": "cf2b9896-1428-422d-be12-c11193ec8828"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "107cb52e-014f-4fd2-8996-969dad200abe",
+              "name": "odoo_url",
+              "value": "http://odoo:8069",
+              "type": "string"
+            },
+            {
+              "id": "a3c8d3e6-1fd3-4f9e-8191-9fb8e596d2e9",
+              "name": "odoo_db",
+              "value": "ecommerce",
+              "type": "string"
+            },
+            {
+              "id": "72cb751b-222f-4023-a1d2-d47c54b65868",
+              "name": "odoo_login",
+              "value": "admin",
+              "type": "string"
+            },
+            {
+              "id": "50c3747b-fff9-48f8-8b6f-b3cc552792da",
+              "name": "odoo_password",
+              "value": "admin",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "12540d99-6096-442d-802f-03085242675b",
+      "name": "Config Odoo",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -140,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $('Webhook Odoo - Message chatbot').first().json.body || {};\nconst message = String(body.message || '').trim();\nconst customer = body.customer || {};\nconst history = Array.isArray(body.history) ? body.history : [];\n// Texte de l'historique (pour l'IA) et recherche des références déjà données par le client\nconst historyText = history.map(m => (m.author === 'user' ? 'Client' : 'Assistant') + ' : ' + m.content).join('\\n');\nconst userText = history.filter(m => m.author === 'user').map(m => m.content).join(' ') + ' ' + message;\nconst last = (re) => { const all = [...userText.matchAll(re)]; return all.length ? all[all.length - 1][1] : ''; };\nconst orderRef = last(/\\b(S\\d{4,6})\\b/gi).toUpperCase();\nconst returnRef = last(/\\b(RET\\/\\d{4}\\/\\d{3,5})\\b/gi).toUpperCase();\nconst email = last(/([\\w.+-]+@[\\w-]+\\.[\\w.-]+)/g) || customer.email || '';\nreturn [{ json: {\n  message,\n  session_id: body.session_id || 'anonymous',\n  conversation_id: body.conversation_id || 0,\n  customer_name: customer.name || '',\n  logged_in: !!customer.logged_in,\n  history_text: historyText || '(aucun échange précédent)',\n  detected: { order_ref: orderRef, return_ref: returnRef, email },\n} }];"
+      },
+      "id": "aee1fe38-4a78-4534-9c77-df1ec34f79ce",
+      "name": "Préparer le contexte",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        80,
+        200
+      ],
+      "notes": "Normalisation + détection des références (regex)",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config Odoo').first().json.odoo_url }}/jsonrpc",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ jsonrpc: '2.0', method: 'call', params: { service: 'common', method: 'login', args: [$('Config Odoo').first().json.odoo_db, $('Config Odoo').first().json.odoo_login, $('Config Odoo').first().json.odoo_password] } }) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "37c17b65-2a1e-4eb1-8040-34ae1599c603",
+      "name": "Odoo - Authentification",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        300,
+        200
+      ],
+      "onError": "continueRegularOutput",
+      "notes": "JSON-RPC common.login",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ 'Historique :\\n' + $('Préparer le contexte').first().json.history_text + '\\n\\nNouveau message du client : ' + $('Préparer le contexte').first().json.message + '\\n\\nRéférences détectées : ' + JSON.stringify($('Préparer le contexte').first().json.detected) }}",
+        "messages": {
+          "messageValues": [
+            {
+              "type": "SystemMessagePromptTemplate",
+              "message": "Tu es le module d'analyse d'intention du service client d'une boutique en ligne Odoo. Analyse le dernier message du client (en tenant compte de l'historique) et réponds UNIQUEMENT avec un objet JSON valide, sans texte autour, au format :\n{{\"intent\": \"stock|order_status|return_request|return_status|human|general\", \"product\": \"\", \"order_ref\": \"\", \"return_ref\": \"\", \"email\": \"\", \"quantity\": 1, \"reason\": \"defective|damaged|wrong_item|not_as_described|not_satisfied|other\", \"description\": \"\"}}\nRègles : stock = disponibilité / prix d'un produit ; order_status = suivi ou état d'une commande ; return_request = le client veut retourner / échanger / se faire rembourser un produit ; return_status = suivi d'une demande de retour (référence RET/...) ; human = le client demande un humain, est très mécontent ou le problème dépasse tes capacités ; general = tout le reste (conseils, catalogue, salutations). product = nom court du produit cité (sans article). Les références de commande ressemblent à S00012. Laisse vide ce que tu ne connais pas."
+            }
+          ]
+        }
+      },
+      "id": "80d7144f-d86e-4343-a05d-c195fadd5119",
+      "name": "IA - Analyse de l'intention",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        520,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {
+          "temperature": 0.2,
+          "maxOutputTokens": 1024
+        }
+      },
+      "id": "deae0211-e1f6-4d3d-8aa7-1cec25d327a8",
+      "name": "Gemini (analyse)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        520,
+        400
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "gemini-cred",
+          "name": "Google Gemini (PaLM) API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const d = $('Préparer le contexte').first().json;\nconst raw = String($json.text || $json.output || '');\nlet ai = {};\ntry { ai = JSON.parse((raw.match(/\\{[\\s\\S]*\\}/) || ['{}'])[0]); } catch (e) { ai = {}; }\nconst allowed = ['stock', 'order_status', 'return_request', 'return_status', 'human', 'general'];\nlet intent = allowed.includes(ai.intent) ? ai.intent : 'general';\n// Règles métier de secours si l'IA n'a pas répondu correctement\nif (!allowed.includes(ai.intent)) {\n  const m = d.message.toLowerCase();\n  if (/conseiller|humain|réclamation/.test(m)) intent = 'human';\n  else if (/retour|rembours|échange/.test(m)) intent = d.detected.return_ref ? 'return_status' : 'return_request';\n  else if (/commande|livraison|colis/.test(m)) intent = 'order_status';\n  else if (/stock|disponible|dispo/.test(m)) intent = 'stock';\n}\nconst reasons = ['defective', 'damaged', 'wrong_item', 'not_as_described', 'not_satisfied', 'other'];\nreturn [{ json: {\n  intent,\n  product: String(ai.product || '').trim(),\n  order_ref: String(ai.order_ref || d.detected.order_ref || '').trim().toUpperCase(),\n  return_ref: String(ai.return_ref || d.detected.return_ref || '').trim().toUpperCase(),\n  email: String(ai.email || d.detected.email || '').trim().toLowerCase(),\n  quantity: Math.max(1, parseInt(ai.quantity, 10) || 1),\n  reason: reasons.includes(ai.reason) ? ai.reason : 'other',\n  description: String(ai.description || d.message).slice(0, 500),\n} }];"
+      },
+      "id": "0eabf06c-19ce-492a-b132-5d773df6fa3a",
+      "name": "Extraire l'intention",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        740,
+        200
+      ],
+      "notes": "Validation JSON + règles de secours",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "mode": "rules",
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "a5b9b0cc-655a-4a78-b750-552cdb9e698b",
+                    "leftValue": "={{ $json.intent }}",
+                    "rightValue": "stock",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Stock"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "917f4809-e03e-42da-b5b3-630224d86f8c",
+                    "leftValue": "={{ $json.intent }}",
+                    "rightValue": "order_status",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Suivi commande"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "df7570f6-0a5c-49f3-8687-4fb9bbace812",
+                    "leftValue": "={{ $json.intent }}",
+                    "rightValue": "return_request",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Demande de retour"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "ec2f699b-68b6-477e-9548-490608f1f89f",
+                    "leftValue": "={{ $json.intent }}",
+                    "rightValue": "return_status",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Statut retour"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "414be763-65d5-4faa-9560-72127d13d190",
+                    "leftValue": "={{ $json.intent }}",
+                    "rightValue": "human",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Conseiller"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "Général"
+        }
+      },
+      "id": "79766f06-7835-4e51-b34d-9c24c5baf5ae",
+      "name": "Router selon l'intention",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        960,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config Odoo').first().json.odoo_url }}/jsonrpc",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ jsonrpc: '2.0', method: 'call', params: { service: 'object', method: 'execute_kw', args: [$('Config Odoo').first().json.odoo_db, $('Odoo - Authentification').first().json.result, $('Config Odoo').first().json.odoo_password, 'product.product', 'search_read', [[['name', 'ilike', $('Extraire l\\'intention').first().json.product || ''], ['sale_ok', '=', true]]], { fields: ['display_name', 'list_price', 'qty_available', 'free_qty', 'virtual_available'], limit: 5 }] } }) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "e6438528-524b-4da1-b5aa-674f3ba44bcd",
+      "name": "Odoo - Vérifier le stock",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1220,
+        -300
+      ],
+      "onError": "continueRegularOutput",
+      "notes": "product.product.search_read",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const products = Array.isArray($json.result) ? $json.result : [];\nconst q = $('Extraire l\\'intention').first().json.product;\nlet ctx;\nif ($json.error) ctx = 'ERREUR Odoo lors de la vérification du stock.';\nelse if (!products.length) ctx = `Aucun produit trouvé pour \"${q}\" dans le catalogue.`;\nelse ctx = 'Résultat de la recherche \"' + q + '\" :\\n' + products.map(p =>\n  `- ${p.display_name} : prix ${p.list_price} ; stock disponible ${p.free_qty} ` +\n  (p.free_qty > 5 ? '(en stock)' : p.free_qty > 0 ? '(stock faible)' : '(rupture de stock' + (p.virtual_available > 0 ? ', réapprovisionnement prévu)' : ')'))\n).join('\\n');\nreturn [{ json: { odoo_context: ctx } }];"
+      },
+      "id": "34bc030d-4d24-4b21-93ef-9966ceb5f58b",
+      "name": "Contexte stock",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        -300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cbedb012-4919-4dba-bf22-97fb3b1476d0",
+              "leftValue": "={{ $json.order_ref }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "1c6783ce-3e4b-4335-a9d2-7bc731541624",
+              "leftValue": "={{ $json.email }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "cf2897d1-db07-4ef3-ad24-3adecd4e8dad",
+      "name": "Référence + e-mail fournis ?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1220,
+        -100
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config Odoo').first().json.odoo_url }}/jsonrpc",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ jsonrpc: '2.0', method: 'call', params: { service: 'object', method: 'execute_kw', args: [$('Config Odoo').first().json.odoo_db, $('Odoo - Authentification').first().json.result, $('Config Odoo').first().json.odoo_password, 'sale.order', 'search_read', [[['name', '=ilike', $('Extraire l\\'intention').first().json.order_ref], ['partner_id.email', '=ilike', $('Extraire l\\'intention').first().json.email]]], { fields: ['name', 'state', 'date_order', 'amount_total', 'delivery_status', 'invoice_status', 'commitment_date', 'expected_date'], limit: 1 }] } }) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "10162841-2f9b-4286-87b7-b9e998428a33",
+      "name": "Odoo - Suivi de commande",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1440,
+        -160
+      ],
+      "onError": "continueRegularOutput",
+      "notes": "sale.order.search_read",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const o = (Array.isArray($json.result) ? $json.result : [])[0];\nconst states = { draft: 'devis / panier', sent: 'devis envoyé', sale: 'confirmée', cancel: 'annulée' };\nconst delivery = { pending: 'pas encore expédiée', started: 'en préparation', partial: 'partiellement livrée', full: 'livrée' };\nconst invoice = { 'to invoice': 'à facturer', invoiced: 'facturée', no: 'rien à facturer', upselling: 'facturée' };\nlet ctx;\nif (!o) ctx = \"Aucune commande ne correspond à cette référence et à cet e-mail. Demander au client de vérifier.\";\nelse ctx = `Commande ${o.name} du ${String(o.date_order).slice(0, 10)} : statut ${states[o.state] || o.state} ; ` +\n  `livraison : ${delivery[o.delivery_status] || 'non applicable'} ; facturation : ${invoice[o.invoice_status] || o.invoice_status} ; ` +\n  `montant ${o.amount_total}` + (o.expected_date ? ` ; date de livraison prévue ${String(o.expected_date).slice(0, 10)}` : '');\nreturn [{ json: { odoo_context: ctx } }];"
+      },
+      "id": "d123196b-ec54-4cfe-9c31-35f38d48c6d4",
+      "name": "Contexte commande",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1660,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "1736223d-213d-4a95-9631-684b0d775d6d",
+              "name": "odoo_context",
+              "type": "string",
+              "value": "INFORMATION MANQUANTE : pour suivre la commande, demander poliment la référence de commande (ex : S00012) et l'adresse e-mail utilisée lors de l'achat."
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "e2d29a40-49f8-4715-822f-51445bf1b057",
+      "name": "Infos manquantes (commande)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1440,
+        -40
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "60840209-c68e-423e-924f-0cf9f319b6c4",
+              "leftValue": "={{ $json.order_ref }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "eb10c8f3-1469-45eb-9450-d4f94f098903",
+              "leftValue": "={{ $json.email }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "05131666-f17f-471d-a01d-5ea8db9e8012",
+              "leftValue": "={{ $json.product }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "a42bfa5b-211c-4cea-a22b-34c1d8d0f112",
+      "name": "Infos retour complètes ?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1220,
+        150
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config Odoo').first().json.odoo_url }}/jsonrpc",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ jsonrpc: '2.0', method: 'call', params: { service: 'object', method: 'execute_kw', args: [$('Config Odoo').first().json.odoo_db, $('Odoo - Authentification').first().json.result, $('Config Odoo').first().json.odoo_password, 'sav.return.request', 'api_create_return', [$('Extraire l\\'intention').first().json.order_ref, $('Extraire l\\'intention').first().json.email, $('Extraire l\\'intention').first().json.product, $('Extraire l\\'intention').first().json.quantity, $('Extraire l\\'intention').first().json.reason, $('Extraire l\\'intention').first().json.description], {}] } }) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "bede2cb4-3ff7-4644-a2d8-acc4c0607078",
+      "name": "Odoo - Créer la demande de retour (module SAV)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1440,
+        90
+      ],
+      "onError": "continueRegularOutput",
+      "notes": "Module custom ecom_sav_retours",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const r = $json.result || {};\nconst ctx = r.success\n  ? `Demande de retour créée dans Odoo : référence ${r.reference}. Elle est soumise au service après-vente, le client recevra un e-mail de confirmation et une réponse sous 48 h.`\n  : `La demande de retour n'a pas pu être enregistrée : ${r.message || 'erreur technique'}.`;\nreturn [{ json: { odoo_context: ctx } }];"
+      },
+      "id": "820f7a19-da60-42a1-8561-5b02ea79ba73",
+      "name": "Contexte retour",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1660,
+        90
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "25e3c0bb-19b7-4c1c-81ed-5f0796671d4c",
+              "name": "odoo_context",
+              "type": "string",
+              "value": "={{ 'INFORMATION MANQUANTE pour créer le retour. Déjà connu : ' + JSON.stringify({commande: $json.order_ref, email: $json.email, produit: $json.product}) + '. Demander ce qui manque (référence de commande, e-mail d\\'achat, produit concerné) ainsi que le motif.' }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "0ec84b47-da6d-4452-a07b-04eaf3f7fb5f",
+      "name": "Infos manquantes (retour)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1440,
+        210
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "32ffcc98-c517-44a0-813e-08ee78eb1ba2",
+              "leftValue": "={{ $json.return_ref }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "b18c18ed-bb7d-4209-8e41-2a23668ea78f",
+              "leftValue": "={{ $json.email }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "3289c5bb-db65-44c2-9821-6b45c538f62e",
+      "name": "Référence retour fournie ?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1220,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config Odoo').first().json.odoo_url }}/jsonrpc",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ jsonrpc: '2.0', method: 'call', params: { service: 'object', method: 'execute_kw', args: [$('Config Odoo').first().json.odoo_db, $('Odoo - Authentification').first().json.result, $('Config Odoo').first().json.odoo_password, 'sav.return.request', 'api_get_return_status', [$('Extraire l\\'intention').first().json.return_ref, $('Extraire l\\'intention').first().json.email], {}] } }) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "5ca6b87e-5aa9-4329-acc0-8e69e57c2cb6",
+      "name": "Odoo - Statut du retour",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1440,
+        340
+      ],
+      "onError": "continueRegularOutput",
+      "notes": "sav.return.request.api_get_return_status",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const r = $json.result || {};\nconst ctx = r.success\n  ? `Demande de retour ${r.reference} (commande ${r.order}) : statut « ${r.state} », solution : ${r.resolution}, montant concerné ${r.amount}.`\n  : 'Demande de retour introuvable pour cette référence et cet e-mail.';\nreturn [{ json: { odoo_context: ctx } }];"
+      },
+      "id": "14381e7b-8bc2-4758-a275-3e3040402ff3",
+      "name": "Contexte statut retour",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1660,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d05ce23d-d55f-473d-bbaf-5c1480fd5f98",
+              "name": "odoo_context",
+              "type": "string",
+              "value": "INFORMATION MANQUANTE : demander la référence de la demande de retour (ex : RET/2026/0001) et l'e-mail du client."
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "0717d915-80c0-4ed9-a0af-fca8cff503e4",
+      "name": "Infos manquantes (statut retour)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1440,
+        460
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config Odoo').first().json.odoo_url }}/jsonrpc",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ jsonrpc: '2.0', method: 'call', params: { service: 'object', method: 'execute_kw', args: [$('Config Odoo').first().json.odoo_db, $('Odoo - Authentification').first().json.result, $('Config Odoo').first().json.odoo_password, 'ecom.chatbot.conversation', 'n8n_flag_escalation', [$('Préparer le contexte').first().json.conversation_id, 'Message du client : ' + $('Préparer le contexte').first().json.message, $('Extraire l\\'intention').first().json.email], {}] } }) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "f2d28b3f-aaee-4620-9cc0-62166e65d90e",
+      "name": "Odoo - Escalade vers un conseiller",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1220,
+        620
+      ],
+      "onError": "continueRegularOutput",
+      "notes": "Crée une activité pour le responsable des ventes",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const ok = ($json.result || {}).success;\nreturn [{ json: { odoo_context: ok\n  ? 'La conversation a été transmise à un conseiller humain (activité créée dans Odoo). Rassurer le client : il sera recontacté rapidement ; s\\'il n\\'a pas donné son e-mail, le lui demander.'\n  : 'Impossible de transmettre à un conseiller pour le moment : proposer la page Contact du site.' } }];"
+      },
+      "id": "676c9fe3-a694-42b8-b294-dd8518aa85a8",
+      "name": "Contexte escalade",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        620
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config Odoo').first().json.odoo_url }}/jsonrpc",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ jsonrpc: '2.0', method: 'call', params: { service: 'object', method: 'execute_kw', args: [$('Config Odoo').first().json.odoo_db, $('Odoo - Authentification').first().json.result, $('Config Odoo').first().json.odoo_password, 'product.template', 'search_read', [[['sale_ok', '=', true], ['is_published', '=', true]]], { fields: ['name', 'list_price'], limit: 8, order: 'website_sequence asc' }] } }) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "e01f2302-ec44-4b4f-a080-d6aef33a7704",
+      "name": "Odoo - Catalogue (recommandations)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1220,
+        820
+      ],
+      "onError": "continueRegularOutput",
+      "notes": "product.template.search_read",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = Array.isArray($json.result) ? $json.result : [];\nconst ctx = items.length\n  ? 'Quelques produits du catalogue (à recommander si pertinent) :\\n' + items.map(p => `- ${p.name} : ${p.list_price}`).join('\\n')\n  : 'Catalogue non disponible.';\nreturn [{ json: { odoo_context: ctx } }];"
+      },
+      "id": "c4da15a4-7844-4778-a74d-67a2bd621b8e",
+      "name": "Contexte général",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        820
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ 'Client : ' + ($('Préparer le contexte').first().json.customer_name || 'visiteur') + '\\nMessage : ' + $('Préparer le contexte').first().json.message + '\\n\\nDonnées Odoo en temps réel (intention détectée : ' + $('Extraire l\\'intention').first().json.intent + ') :\\n' + $json.odoo_context }}",
+        "options": {
+          "systemMessage": "Tu es l'assistant virtuel du service client de la boutique en ligne. Tu réponds en français (ou dans la langue du client), de façon chaleureuse, claire et concise (3 à 6 phrases maximum).\nRègles :\n- Utilise UNIQUEMENT les « Données Odoo en temps réel » fournies pour les stocks, prix, commandes et retours : n'invente jamais d'information.\n- Si les données indiquent une INFORMATION MANQUANTE, demande au client exactement ce qui manque.\n- Politique de retour : 30 jours après la livraison, produits dans leur état d'origine ; remboursement par avoir, échange ou réparation.\n- Si un produit est en rupture, propose une alternative du catalogue ou d'être recontacté.\n- Ne divulgue jamais d'informations sur une commande sans référence ET e-mail correspondants.\n- Termine si utile par une question pour aider davantage.",
+          "maxIterations": 5
+        }
+      },
+      "id": "af0ad87c-d021-466c-9acf-eb41e4f8eaee",
+      "name": "Agent IA - Service client",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1900,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {
+          "temperature": 0.5,
+          "maxOutputTokens": 1024
+        }
+      },
+      "id": "d271076b-2a91-42e2-a6cd-5206c6a9e7e5",
+      "name": "Gemini (réponse)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        1840,
+        420
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "gemini-cred",
+          "name": "Google Gemini (PaLM) API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Préparer le contexte').first().json.session_id }}",
+        "contextWindowLength": 10
+      },
+      "id": "04bdf645-21d4-4ad6-80af-bf75c68ded67",
+      "name": "Mémoire de conversation",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        2000,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const intent = $('Extraire l\\'intention').first().json.intent;\nreturn [{ json: {\n  reply: String($json.output || $json.text || '').trim() || \"Désolé, je n'ai pas pu traiter votre demande.\",\n  escalate: intent === 'human',\n  intent,\n} }];"
+      },
+      "id": "685dc2df-27e6-4d9e-996e-02160fcefd35",
+      "name": "Formater la réponse",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2140,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      },
+      "id": "d8c21250-c4fb-4529-96e9-0360eda2c4b1",
+      "name": "Répondre à Odoo",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        2360,
+        200
+      ]
+    }
+  ],
+  "connections": {
+    "Gemini (analyse)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "IA - Analyse de l'intention",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini (réponse)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Agent IA - Service client",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mémoire de conversation": {
+      "ai_memory": [
+        [
+          {
+            "node": "Agent IA - Service client",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook Odoo - Message chatbot": {
+      "main": [
+        [
+          {
+            "node": "Config Odoo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config Odoo": {
+      "main": [
+        [
+          {
+            "node": "Préparer le contexte",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Préparer le contexte": {
+      "main": [
+        [
+          {
+            "node": "Odoo - Authentification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Odoo - Authentification": {
+      "main": [
+        [
+          {
+            "node": "IA - Analyse de l'intention",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IA - Analyse de l'intention": {
+      "main": [
+        [
+          {
+            "node": "Extraire l'intention",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extraire l'intention": {
+      "main": [
+        [
+          {
+            "node": "Router selon l'intention",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Odoo - Vérifier le stock": {
+      "main": [
+        [
+          {
+            "node": "Contexte stock",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Odoo - Suivi de commande": {
+      "main": [
+        [
+          {
+            "node": "Contexte commande",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Odoo - Créer la demande de retour (module SAV)": {
+      "main": [
+        [
+          {
+            "node": "Contexte retour",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Odoo - Statut du retour": {
+      "main": [
+        [
+          {
+            "node": "Contexte statut retour",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Odoo - Escalade vers un conseiller": {
+      "main": [
+        [
+          {
+            "node": "Contexte escalade",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Odoo - Catalogue (recommandations)": {
+      "main": [
+        [
+          {
+            "node": "Contexte général",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agent IA - Service client": {
+      "main": [
+        [
+          {
+            "node": "Formater la réponse",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Formater la réponse": {
+      "main": [
+        [
+          {
+            "node": "Répondre à Odoo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Router selon l'intention": {
+      "main": [
+        [
+          {
+            "node": "Odoo - Vérifier le stock",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Référence + e-mail fournis ?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Infos retour complètes ?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Référence retour fournie ?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Odoo - Escalade vers un conseiller",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Odoo - Catalogue (recommandations)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Référence + e-mail fournis ?": {
+      "main": [
+        [
+          {
+            "node": "Odoo - Suivi de commande",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Infos manquantes (commande)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Infos retour complètes ?": {
+      "main": [
+        [
+          {
+            "node": "Odoo - Créer la demande de retour (module SAV)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Infos manquantes (retour)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Référence retour fournie ?": {
+      "main": [
+        [
+          {
+            "node": "Odoo - Statut du retour",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Infos manquantes (statut retour)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Contexte stock": {
+      "main": [
+        [
+          {
+            "node": "Agent IA - Service client",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Contexte commande": {
+      "main": [
+        [
+          {
+            "node": "Agent IA - Service client",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Infos manquantes (commande)": {
+      "main": [
+        [
+          {
+            "node": "Agent IA - Service client",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Contexte retour": {
+      "main": [
+        [
+          {
+            "node": "Agent IA - Service client",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Infos manquantes (retour)": {
+      "main": [
+        [
+          {
+            "node": "Agent IA - Service client",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Contexte statut retour": {
+      "main": [
+        [
+          {
+            "node": "Agent IA - Service client",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Infos manquantes (statut retour)": {
+      "main": [
+        [
+          {
+            "node": "Agent IA - Service client",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Contexte escalade": {
+      "main": [
+        [
+          {
+            "node": "Agent IA - Service client",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Contexte général": {
+      "main": [
+        [
+          {
+            "node": "Agent IA - Service client",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Africa/Tunis"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [],
+  "versionId": "a0c06614-8319-4157-9b83-1f23f15f392e"
+}
