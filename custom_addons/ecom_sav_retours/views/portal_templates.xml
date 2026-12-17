@@ -1,0 +1,189 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Fil d'Ariane du portail -->
+    <template id="portal_breadcrumbs_sav" name="Portal : retours SAV" inherit_id="portal.portal_breadcrumbs" priority="40">
+        <xpath expr="//ol[hasclass('o_portal_submenu')]" position="inside">
+            <li t-if="page_name in ('sav_returns', 'sav_return', 'sav_return_new')"
+                t-attf-class="breadcrumb-item #{'active' if page_name == 'sav_returns' else ''}">
+                <a t-if="page_name != 'sav_returns'" href="/my/returns">Mes retours</a>
+                <t t-else="">Mes retours</t>
+            </li>
+            <li t-if="page_name == 'sav_return' and return_request" class="breadcrumb-item active">
+                <t t-out="return_request.name"/>
+            </li>
+            <li t-if="page_name == 'sav_return_new'" class="breadcrumb-item active">Nouvelle demande</li>
+        </xpath>
+    </template>
+
+    <!-- Entrée sur la page d'accueil du portail -->
+    <template id="portal_my_home_sav" name="Mes retours" customize_show="True" inherit_id="portal.portal_my_home" priority="45">
+        <xpath expr="//div[hasclass('o_portal_docs')]" position="before">
+            <t t-set="portal_client_category_enable" t-value="True"/>
+        </xpath>
+        <div id="portal_client_category" position="inside">
+            <t t-call="portal.portal_docs_entry">
+                <t t-set="icon" t-value="'/ecom_sav_retours/static/description/icon.png'"/>
+                <t t-set="title">Mes retours / SAV</t>
+                <t t-set="url" t-value="'/my/returns'"/>
+                <t t-set="text">Demander un retour et suivre vos demandes SAV</t>
+                <t t-set="placeholder_count" t-value="'sav_return_count'"/>
+                <t t-set="config_card" t-value="True"/>
+            </t>
+        </div>
+    </template>
+
+    <template id="sav_state_badge" name="Badge statut retour">
+        <t t-set="badge_class" t-value="{'draft': 'secondary', 'submitted': 'warning', 'approved': 'info', 'received': 'primary', 'done': 'success', 'rejected': 'danger', 'cancel': 'secondary'}.get(rec.state, 'secondary')"/>
+        <span t-attf-class="badge rounded-pill text-bg-#{badge_class}" t-field="rec.state"/>
+    </template>
+
+    <!-- Liste des retours -->
+    <template id="portal_my_returns" name="Mes retours">
+        <t t-call="portal.portal_layout">
+            <t t-set="breadcrumbs_searchbar" t-value="True"/>
+            <t t-call="portal.portal_searchbar">
+                <t t-set="title">Mes retours</t>
+            </t>
+            <div class="d-flex justify-content-end my-3">
+                <a href="/my/returns/new" class="btn btn-primary"><i class="fa fa-undo me-1"/> Demander un retour</a>
+            </div>
+            <div t-if="not returns" class="alert alert-info" role="alert">
+                Vous n'avez aucune demande de retour.
+            </div>
+            <t t-if="returns" t-call="portal.portal_table">
+                <thead>
+                    <tr class="active">
+                        <th>Référence</th>
+                        <th>Commande</th>
+                        <th>Date</th>
+                        <th>Motif</th>
+                        <th class="text-end">Montant</th>
+                        <th class="text-center">Statut</th>
+                    </tr>
+                </thead>
+                <t t-foreach="returns" t-as="rec">
+                    <tr>
+                        <td><a t-att-href="'/my/returns/%s' % rec.id" t-out="rec.name"/></td>
+                        <td t-out="rec.sale_order_id.name"/>
+                        <td><span t-field="rec.date_request" t-options="{'widget': 'date'}"/></td>
+                        <td><span t-field="rec.reason"/></td>
+                        <td class="text-end"><span t-field="rec.amount_total"/></td>
+                        <td class="text-center"><t t-call="ecom_sav_retours.sav_state_badge"/></td>
+                    </tr>
+                </t>
+            </t>
+        </t>
+    </template>
+
+    <!-- Détail d'un retour -->
+    <template id="portal_my_return_detail" name="Détail du retour">
+        <t t-call="portal.portal_layout">
+            <t t-set="rec" t-value="return_request"/>
+            <div t-if="request.params.get('message') == 'created'" class="alert alert-success mt-3" role="status">
+                Votre demande de retour a bien été enregistrée. Vous recevrez un e-mail de confirmation.
+            </div>
+            <div class="card mt-3">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h4 class="mb-0">Demande de retour <t t-out="rec.name"/></h4>
+                    <t t-call="ecom_sav_retours.sav_state_badge"/>
+                </div>
+                <div class="card-body">
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <p><strong>Commande :</strong> <t t-out="rec.sale_order_id.name"/></p>
+                            <p><strong>Date de la demande :</strong> <span t-field="rec.date_request"/></p>
+                            <p><strong>Date limite de retour :</strong> <span t-field="rec.date_limit"/></p>
+                        </div>
+                        <div class="col-md-6">
+                            <p><strong>Motif :</strong> <span t-field="rec.reason"/></p>
+                            <p><strong>Solution demandée :</strong> <span t-field="rec.resolution"/></p>
+                            <p><strong>Montant concerné :</strong> <span t-field="rec.amount_total"/></p>
+                        </div>
+                    </div>
+                    <p t-if="rec.description"><strong>Description :</strong> <t t-out="rec.description"/></p>
+                    <div t-if="rec.state == 'rejected'" class="alert alert-danger">
+                        <strong>Motif du rejet :</strong> <t t-out="rec.rejection_reason"/>
+                    </div>
+                    <table class="table table-sm">
+                        <thead><tr><th>Produit</th><th class="text-end">Quantité</th><th class="text-end">Sous-total</th></tr></thead>
+                        <tbody>
+                            <tr t-foreach="rec.line_ids" t-as="line">
+                                <td t-out="line.product_id.display_name"/>
+                                <td class="text-end" t-out="line.quantity"/>
+                                <td class="text-end"><span t-field="line.price_subtotal"/></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="mt-4">
+                <h5>Historique</h5>
+                <t t-call="portal.message_thread">
+                    <t t-set="object" t-value="rec"/>
+                </t>
+            </div>
+        </t>
+    </template>
+
+    <!-- Formulaire de nouvelle demande -->
+    <template id="portal_new_return" name="Nouvelle demande de retour">
+        <t t-call="portal.portal_layout">
+            <h3 class="mt-3">Nouvelle demande de retour</h3>
+            <div t-if="error" class="alert alert-danger" role="alert" t-out="error"/>
+            <t t-if="not order">
+                <div t-if="not orders" class="alert alert-info">Aucune commande confirmée n'est disponible pour un retour.</div>
+                <form t-else="" method="get" action="/my/returns/new" class="row g-3 mt-2">
+                    <div class="col-md-8">
+                        <label class="form-label" for="order_id">Choisissez la commande concernée</label>
+                        <select name="order_id" id="order_id" class="form-select" required="required">
+                            <t t-foreach="orders" t-as="o">
+                                <option t-att-value="o.id"><t t-out="o.name"/> - <t t-out="o.date_order.strftime('%d/%m/%Y')"/></option>
+                            </t>
+                        </select>
+                    </div>
+                    <div class="col-md-4 d-flex align-items-end">
+                        <button type="submit" class="btn btn-primary">Continuer</button>
+                    </div>
+                </form>
+            </t>
+            <form t-else="" method="post" t-att-action="'/my/returns/new?order_id=%s' % order.id" class="mt-3">
+                <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                <p>Commande <strong t-out="order.name"/></p>
+                <table class="table table-sm align-middle">
+                    <thead><tr><th>Produit</th><th class="text-end">Qté commandée</th><th style="width: 160px;">Qté à retourner</th></tr></thead>
+                    <tbody>
+                        <tr t-foreach="order.order_line.filtered(lambda l: l.product_id and not l.display_type)" t-as="sol">
+                            <td t-out="sol.product_id.display_name"/>
+                            <td class="text-end" t-out="sol.product_uom_qty"/>
+                            <td><input type="number" min="0" step="1" t-att-max="sol.product_uom_qty" class="form-control"
+                                       t-att-name="'qty_%s' % sol.id" value="0"/></td>
+                        </tr>
+                    </tbody>
+                </table>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label" for="reason">Motif du retour</label>
+                        <select name="reason" id="reason" class="form-select">
+                            <t t-foreach="reasons" t-as="r">
+                                <option t-att-value="r[0]" t-out="r[1]"/>
+                            </t>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="resolution">Solution souhaitée</label>
+                        <select name="resolution" id="resolution" class="form-select">
+                            <option value="refund">Remboursement (avoir)</option>
+                            <option value="exchange">Échange</option>
+                            <option value="repair">Réparation</option>
+                        </select>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label" for="description">Description du problème</label>
+                        <textarea name="description" id="description" rows="4" class="form-control"/>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary mt-3">Envoyer la demande</button>
+            </form>
+        </t>
+    </template>
+</odoo>

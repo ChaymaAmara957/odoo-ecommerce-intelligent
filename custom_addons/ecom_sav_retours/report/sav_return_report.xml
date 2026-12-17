@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_report_sav_return" model="ir.actions.report">
+        <field name="name">Bon de retour</field>
+        <field name="model">sav.return.request</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">ecom_sav_retours.report_sav_return_document</field>
+        <field name="report_file">ecom_sav_retours.report_sav_return_document</field>
+        <field name="print_report_name">'Bon de retour - %s' % (object.name or '').replace('/', '-')</field>
+        <field name="binding_model_id" ref="model_sav_return_request"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <template id="report_sav_return_document">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.external_layout">
+                    <div class="page">
+                        <h2>Bon de retour <span t-field="o.name"/></h2>
+                        <div class="row mt-4 mb-4">
+                            <div class="col-6">
+                                <strong>Client :</strong>
+                                <div t-field="o.partner_id" t-options="{'widget': 'contact', 'fields': ['address', 'name', 'email'], 'no_marker': True}"/>
+                            </div>
+                            <div class="col-6">
+                                <p><strong>Commande :</strong> <span t-field="o.sale_order_id.name"/></p>
+                                <p><strong>Date de la demande :</strong> <span t-field="o.date_request"/></p>
+                                <p><strong>Motif :</strong> <span t-field="o.reason"/></p>
+                                <p><strong>Solution :</strong> <span t-field="o.resolution"/></p>
+                                <p><strong>Statut :</strong> <span t-field="o.state"/></p>
+                            </div>
+                        </div>
+                        <table class="table table-sm o_main_table">
+                            <thead>
+                                <tr>
+                                    <th>Produit</th>
+                                    <th>État</th>
+                                    <th class="text-end">Quantité</th>
+                                    <th class="text-end">Prix unitaire</th>
+                                    <th class="text-end">Sous-total</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="o.line_ids" t-as="line">
+                                    <td><span t-field="line.product_id"/></td>
+                                    <td><span t-field="line.condition"/></td>
+                                    <td class="text-end"><span t-field="line.quantity"/></td>
+                                    <td class="text-end"><span t-field="line.price_unit"/></td>
+                                    <td class="text-end"><span t-field="line.price_subtotal"/></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <div class="row justify-content-end">
+                            <div class="col-4">
+                                <table class="table table-sm">
+                                    <tr class="border-black">
+                                        <td><strong>Total</strong></td>
+                                        <td class="text-end"><span t-field="o.amount_total"/></td>
+                                    </tr>
+                                </table>
+                            </div>
+                        </div>
+                        <p t-if="o.description"><strong>Description :</strong> <span t-field="o.description"/></p>
+                        <p class="mt-4">Merci d'imprimer ce document et de le joindre à votre colis de retour.</p>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>

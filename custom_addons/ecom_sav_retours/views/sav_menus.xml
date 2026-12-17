@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_sav_root" name="Retours SAV" sequence="31"
+              web_icon="ecom_sav_retours,static/description/icon.png"
+              groups="sales_team.group_sale_salesman"/>
+    <menuitem id="menu_sav_requests" name="Demandes de retour" parent="menu_sav_root"
+              action="action_sav_return_request" sequence="10"/>
+    <menuitem id="menu_sav_lines" name="Articles retournés" parent="menu_sav_root"
+              action="action_sav_return_line" sequence="20"/>
+    <menuitem id="menu_sav_reporting" name="Analyse" parent="menu_sav_root"
+              action="action_sav_return_request_analysis" sequence="30"/>
+    <menuitem id="menu_sav_config" name="Configuration" parent="menu_sav_root"
+              action="sale.action_sale_config_settings" sequence="90" groups="sales_team.group_sale_manager"/>
+</odoo>

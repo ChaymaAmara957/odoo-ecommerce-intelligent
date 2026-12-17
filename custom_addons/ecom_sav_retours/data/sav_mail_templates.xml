@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="mail_template_sav_submitted" model="mail.template">
+            <field name="name">SAV : demande de retour reçue</field>
+            <field name="model_id" ref="ecom_sav_retours.model_sav_return_request"/>
+            <field name="subject">Votre demande de retour {{ object.name }} a bien été reçue</field>
+            <field name="email_from">{{ (object.user_id.email_formatted or object.company_id.email_formatted or user.email_formatted) }}</field>
+            <field name="partner_to">{{ object.partner_id.id }}</field>
+            <field name="body_html" type="html">
+<div style="margin: 0px; padding: 0px; font-size: 13px;">
+    <p>
+        Bonjour <t t-out="object.partner_id.name or ''"/>,<br/><br/>
+        nous avons bien reçu votre demande de retour <strong t-out="object.name or ''"/> concernant la commande <strong t-out="object.sale_order_id.name or ''"/>.<br/><br/>
+        Motif : <t t-out="dict(object._fields['reason'].selection).get(object.reason) or ''"/><br/>
+        Montant concerné : <strong t-out="format_amount(object.amount_total, object.currency_id) or ''"/><br/><br/>
+        Notre service après-vente l'étudie et reviendra vers vous sous 48 heures.
+        <br/><br/>
+        Cordialement,<br/>
+        Le service client <t t-out="object.company_id.name or ''"/>
+    </p>
+</div>
+            </field>
+            <field name="auto_delete" eval="True"/>
+        </record>
+
+        <record id="mail_template_sav_approved" model="mail.template">
+            <field name="name">SAV : demande de retour approuvée</field>
+            <field name="model_id" ref="ecom_sav_retours.model_sav_return_request"/>
+            <field name="subject">Votre demande de retour {{ object.name }} est approuvée</field>
+            <field name="email_from">{{ (object.user_id.email_formatted or object.company_id.email_formatted or user.email_formatted) }}</field>
+            <field name="partner_to">{{ object.partner_id.id }}</field>
+            <field name="body_html" type="html">
+<div style="margin: 0px; padding: 0px; font-size: 13px;">
+    <p>
+        Bonjour <t t-out="object.partner_id.name or ''"/>,<br/><br/>
+        bonne nouvelle : votre demande de retour <strong t-out="object.name or ''"/> a été <strong>approuvée</strong>.<br/><br/>
+        Merci de nous renvoyer le(s) article(s) dans leur emballage d'origine en indiquant la référence <strong t-out="object.name or ''"/> sur le colis.<br/>
+        Solution retenue : <t t-out="dict(object._fields['resolution'].selection).get(object.resolution) or ''"/>.
+        <br/><br/>
+        Cordialement,<br/>
+        Le service client <t t-out="object.company_id.name or ''"/>
+    </p>
+</div>
+            </field>
+            <field name="auto_delete" eval="True"/>
+        </record>
+
+        <record id="mail_template_sav_rejected" model="mail.template">
+            <field name="name">SAV : demande de retour rejetée</field>
+            <field name="model_id" ref="ecom_sav_retours.model_sav_return_request"/>
+            <field name="subject">Votre demande de retour {{ object.name }}</field>
+            <field name="email_from">{{ (object.user_id.email_formatted or object.company_id.email_formatted or user.email_formatted) }}</field>
+            <field name="partner_to">{{ object.partner_id.id }}</field>
+            <field name="body_html" type="html">
+<div style="margin: 0px; padding: 0px; font-size: 13px;">
+    <p>
+        Bonjour <t t-out="object.partner_id.name or ''"/>,<br/><br/>
+        après étude, nous ne pouvons malheureusement pas accepter votre demande de retour <strong t-out="object.name or ''"/>.<br/><br/>
+        Motif : <t t-out="object.rejection_reason or ''"/><br/><br/>
+        N'hésitez pas à contacter notre service client pour toute question.
+        <br/><br/>
+        Cordialement,<br/>
+        Le service client <t t-out="object.company_id.name or ''"/>
+    </p>
+</div>
+            </field>
+            <field name="auto_delete" eval="True"/>
+        </record>
+
+        <record id="mail_template_sav_done" model="mail.template">
+            <field name="name">SAV : demande de retour clôturée</field>
+            <field name="model_id" ref="ecom_sav_retours.model_sav_return_request"/>
+            <field name="subject">Votre demande de retour {{ object.name }} est clôturée</field>
+            <field name="email_from">{{ (object.user_id.email_formatted or object.company_id.email_formatted or user.email_formatted) }}</field>
+            <field name="partner_to">{{ object.partner_id.id }}</field>
+            <field name="body_html" type="html">
+<div style="margin: 0px; padding: 0px; font-size: 13px;">
+    <p>
+        Bonjour <t t-out="object.partner_id.name or ''"/>,<br/><br/>
+        nous avons bien reçu vos articles et votre demande <strong t-out="object.name or ''"/> est maintenant clôturée.<br/><br/>
+        <t t-if="object.credit_note_id">Un avoir de <strong t-out="format_amount(object.credit_note_id.amount_total, object.currency_id) or ''"/> (<t t-out="object.credit_note_id.name or ''"/>) a été émis à votre nom.</t>
+        <t t-else="">Solution appliquée : <t t-out="dict(object._fields['resolution'].selection).get(object.resolution) or ''"/>.</t>
+        <br/><br/>
+        Cordialement,<br/>
+        Le service client <t t-out="object.company_id.name or ''"/>
+    </p>
+</div>
+            </field>
+            <field name="auto_delete" eval="True"/>
+        </record>
+
+    </data>
+</odoo>
