@@ -14,9 +14,9 @@ temps réel dans Odoo, enregistre des demandes de retour SAV et transfère vers 
 
 | Membre | Rôle |
 |---|---|
-| Med Yessine Amri | Chef d'équipe — dépôt GitHub, environnement Docker, module d'intégration n8n, revue des Pull Requests |
+| Med Yessine Amri | Chef d'équipe — Workflows n8n et agent IA (Gemini) , module d'intégration n8n |
 | Chayma Amara | Module personnalisé `ecom_sav_retours` (retours / SAV) |
-| Bayram Alaya | Workflows n8n et agent IA (Gemini) |
+| Bayram Alaya | dépôt GitHub, environnement Docker, revue des Pull  |
 | Farah Ben Belgacem | Modules natifs (Site Web, eCommerce, Stock, Ventes, Facturation), portail client, modélisation UML/BPMN |
 
 ## Stack technique
