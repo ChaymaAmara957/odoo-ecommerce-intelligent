@@ -1,0 +1,5 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_chatbot_conversation_user,ecom.chatbot.conversation.user,model_ecom_chatbot_conversation,sales_team.group_sale_salesman,1,1,0,0
+access_chatbot_conversation_manager,ecom.chatbot.conversation.manager,model_ecom_chatbot_conversation,sales_team.group_sale_manager,1,1,1,1
+access_chatbot_message_user,ecom.chatbot.message.user,model_ecom_chatbot_message,sales_team.group_sale_salesman,1,0,0,0
+access_chatbot_message_manager,ecom.chatbot.message.manager,model_ecom_chatbot_message,sales_team.group_sale_manager,1,1,1,1

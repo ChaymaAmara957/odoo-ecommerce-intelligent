@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form_n8n" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inherit.n8n</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="sale.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//app[@name='sale_management']" position="inside">
+                <block title="Automatisation n8n et IA" name="n8n_setting_container">
+                    <setting id="n8n_server" string="Serveur n8n"
+                             help="URL interne du serveur n8n (réseau Docker) et chemins des webhooks">
+                        <div class="content-group">
+                            <div class="row mt-2">
+                                <label for="n8n_base_url" class="col-lg-4 o_light_label"/>
+                                <field name="n8n_base_url"/>
+                            </div>
+                            <div class="row">
+                                <label for="n8n_chatbot_path" class="col-lg-4 o_light_label"/>
+                                <field name="n8n_chatbot_path"/>
+                            </div>
+                            <div class="row">
+                                <label for="n8n_cart_path" class="col-lg-4 o_light_label"/>
+                                <field name="n8n_cart_path"/>
+                            </div>
+                        </div>
+                    </setting>
+                    <setting id="n8n_chatbot" help="Affiche la bulle de l'assistant IA sur toutes les pages du site">
+                        <field name="n8n_chatbot_enabled"/>
+                    </setting>
+                </block>
+            </xpath>
+        </field>
+    </record>
+</odoo>

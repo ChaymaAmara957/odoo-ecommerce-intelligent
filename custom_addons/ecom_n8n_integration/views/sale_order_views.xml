@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_order_form_inherit_n8n" model="ir.ui.view">
+        <field name="name">sale.order.form.inherit.n8n</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <button name="action_n8n_cart_reminder" type="object" string="Relancer via n8n (IA)"
+                        icon="fa-magic" invisible="state not in ('draft', 'sent')"
+                        groups="sales_team.group_sale_salesman"/>
+            </xpath>
+            <xpath expr="//page[@name='other_information']" position="after">
+                <page string="Relance IA (n8n)" name="n8n_reminder" invisible="n8n_reminder_state == 'none'">
+                    <group>
+                        <field name="n8n_reminder_state"/>
+                        <field name="n8n_reminder_date"/>
+                        <field name="n8n_reminder_note"/>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_order_tree_n8n" model="ir.ui.view">
+        <field name="name">sale.order.list.inherit.n8n</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_quotation_tree"/>
+        <field name="arch" type="xml">
+            <field name="state" position="after">
+                <field name="n8n_reminder_state" optional="hide"/>
+            </field>
+        </field>
+    </record>
+
+    <record id="action_server_n8n_cart_reminder" model="ir.actions.server">
+        <field name="name">Relancer via n8n (IA)</field>
+        <field name="model_id" ref="sale.model_sale_order"/>
+        <field name="binding_model_id" ref="sale.model_sale_order"/>
+        <field name="binding_view_types">list</field>
+        <field name="state">code</field>
+        <field name="code">action = records.action_n8n_cart_reminder()</field>
+    </record>
+</odoo>

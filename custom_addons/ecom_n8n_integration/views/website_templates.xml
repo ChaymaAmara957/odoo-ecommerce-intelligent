@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="chatbot_widget" name="Chatbot IA (n8n)" inherit_id="website.layout">
+        <xpath expr="//div[@id='wrapwrap']" position="after">
+            <t t-if="request.env['ir.config_parameter'].sudo().get_param('ecom_n8n_integration.chatbot_enabled') and not request.env.context.get('editable')">
+                <div id="ecom_chatbot" class="ecom-chatbot" data-shop-name="" t-att-data-shop-name="website.name">
+                    <button type="button" class="ecom-chatbot-toggle" aria-label="Ouvrir l'assistant">
+                        <i class="fa fa-comments"/>
+                    </button>
+                    <div class="ecom-chatbot-panel d-none">
+                        <div class="ecom-chatbot-header">
+                            <div>
+                                <strong>Assistant IA</strong>
+                                <small class="d-block">Stock, commandes, retours</small>
+                            </div>
+                            <button type="button" class="ecom-chatbot-close" aria-label="Fermer">&#215;</button>
+                        </div>
+                        <div class="ecom-chatbot-messages"/>
+                        <form class="ecom-chatbot-form">
+                            <input type="text" class="ecom-chatbot-input" autocomplete="off"
+                                   placeholder="Posez votre question..." maxlength="2000"/>
+                            <button type="submit" class="ecom-chatbot-send" aria-label="Envoyer"><i class="fa fa-paper-plane"/></button>
+                        </form>
+                    </div>
+                </div>
+            </t>
+        </xpath>
+    </template>
+</odoo>
