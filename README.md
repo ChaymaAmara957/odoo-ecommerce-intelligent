@@ -4,13 +4,11 @@ Projet final — Gestion des Technologies de l'Information (ISG Sousse).
 Sujet n°1 : **Plateforme E-Commerce Intelligente (boutique en ligne)**.
 
 Boutique en ligne complète basée sur **Odoo 19 Community** (Site Web, eCommerce, Stock, Ventes, Facturation),
-enrichie d'un **module personnalisé de gestion des retours / SAV automatisée** et de deux **workflows n8n**
-intégrés à Odoo et pilotés par un agent IA (Google Gemini) :
+enrichie d'un **module personnalisé de gestion des retours / SAV automatisée** et d'un **workflow n8n avancé**
+intégré à Odoo et piloté par un agent IA (Google Gemini) :
 
-1. **Chatbot IA d'assistance client** intégré au site Odoo : vérifie l'état des stocks et le suivi de commande en
-   temps réel dans Odoo, enregistre des demandes de retour SAV et transfère vers un conseiller si besoin.
-2. **Relance automatique des paniers abandonnés** : Odoo détecte les paniers abandonnés, n8n les analyse
-   (stock, historique client, score) et l'IA rédige un e-mail de relance personnalisé envoyé par Odoo.
+**Chatbot IA d'assistance client** intégré au site Odoo : il vérifie l'état des stocks et le suivi de commande en
+temps réel dans Odoo, enregistre des demandes de retour SAV et transfère vers un conseiller si besoin.
 
 ## Équipe
 
@@ -38,10 +36,9 @@ intégrés à Odoo et pilotés par un agent IA (Google Gemini) :
 │   └── odoo.conf               # configuration Odoo commune
 ├── custom_addons/
 │   ├── ecom_sav_retours/       # module personnalisé : retours / SAV automatisé
-│   └── ecom_n8n_integration/   # chatbot IA du site + déclencheurs n8n + API appelées par n8n
+│   └── ecom_n8n_integration/   # widget chatbot IA du site + appel du webhook n8n + API appelées par n8n
 ├── workflows/
-│   ├── chatbot_ia_assistance_client.json
-│   └── relance_ia_paniers_abandonnes.json
+│   └── chatbot_ia_assistance_client.json
 └── docs/                       # diagrammes (Use Case, BPMN), rapport et présentation
 ```
 
@@ -61,7 +58,7 @@ docker compose up -d
 
 ### 3. Créer la base Odoo `ecommerce` et installer les modules
 ```bash
-docker compose exec odoo odoo db --db_host db -r odoo -w odoo init ecommerce --with-demo --language fr_FR --country TN
+docker compose exec odoo odoo db init ecommerce --with-demo --language fr_FR --country TN
 docker compose exec odoo odoo -d ecommerce -i website_sale,sale_management,stock,account,ecom_sav_retours,ecom_n8n_integration --stop-after-init --no-http
 docker compose restart odoo
 ```
@@ -73,21 +70,21 @@ Connexion : http://localhost:8069 — identifiant `admin`, mot de passe `admin`.
 
 ### 4. Configurer n8n
 1. Ouvrir http://localhost:5678 et créer le compte propriétaire.
-2. Importer les workflows :
+2. Importer le workflow :
    ```bash
    docker compose exec n8n n8n import:workflow --separate --input=/workflows
    ```
    (ou dans l'interface : *Create workflow* → menu `…` → *Import from File*).
-3. Créer l'identifiant **Google Gemini (PaLM) API** (*Credentials* → *Add credential*) avec la clé API Gemini,
-   puis le sélectionner dans les nœuds « Gemini (analyse) », « Gemini (réponse) » et « Gemini (rédaction) ».
-4. Vérifier le nœud **Config Odoo** de chaque workflow (URL `http://odoo:8069`, base `ecommerce`, `admin` / `admin`).
-5. **Publier** (activer) les deux workflows.
+3. Créer l'identifiant **Google Gemini(PaLM) Api** (*Credentials* → *Add credential*) avec la clé API Gemini,
+   puis le sélectionner dans les nœuds « Gemini (analyse) » et « Gemini (réponse) »
+   (n8n met alors à jour automatiquement tous les nœuds Gemini du workflow).
+4. Vérifier le nœud **Config Odoo** (URL `http://odoo:8069`, base `ecommerce`, `admin` / `admin`, langue `fr_FR`).
+5. **Publier** (activer) le workflow.
 
 ### 5. Paramètres côté Odoo
 *Ventes → Configuration → Paramètres → Automatisation n8n et IA* :
 - URL du serveur n8n : `http://n8n:5678` (nom du service Docker)
 - Webhook chatbot : `/webhook/odoo-chatbot`
-- Webhook paniers abandonnés : `/webhook/odoo-abandoned-cart`
 
 *Ventes → Configuration → Paramètres → Retours et SAV* : délai de retour (30 jours par défaut).
 
@@ -106,11 +103,11 @@ Connexion : http://localhost:8069 — identifiant `admin`, mot de passe `admin`.
 
 ### `ecom_n8n_integration` — Intégration Odoo ↔ n8n
 - Widget **chatbot IA** sur toutes les pages du site (route `/ecom_chatbot/message`, historique `/ecom_chatbot/history`),
-  conversations enregistrées dans *Site Web → eCommerce → Assistant IA (n8n)*.
-- **Paniers abandonnés** : tâche planifiée horaire + bouton « Relancer via n8n (IA) » sur les devis → webhook n8n.
-- Méthodes appelées par n8n : `n8n_send_cart_reminder()`, `n8n_log_cart_analysis()`, `n8n_flag_escalation()`.
+  qui transmet chaque message au webhook n8n et affiche la réponse de l'agent IA.
+- Conversations enregistrées dans *Site Web → eCommerce → Assistant IA (n8n)*.
+- Méthode appelée par n8n : `n8n_flag_escalation()` (escalade vers un conseiller + activité).
 
-## Workflows n8n
+## Workflow n8n
 
 ### Chatbot IA — assistance client
 `Webhook ← Odoo` → contexte + détection des références → authentification JSON-RPC → **Gemini : analyse d'intention (JSON)**
@@ -118,21 +115,13 @@ Connexion : http://localhost:8069 — identifiant `admin`, mot de passe `admin`.
 → contrôles (`IF` informations complètes) → appels **JSON-RPC Odoo** (`product.product`, `sale.order`,
 `sav.return.request`, `ecom.chatbot.conversation`) → **Agent IA Gemini avec mémoire** → réponse JSON renvoyée à Odoo.
 
-### Relance IA des paniers abandonnés
-`Webhook ← Odoo (cron / bouton)` → authentification → boucle sur les paniers → relecture du panier, des lignes,
-du stock et de l'historique client (JSON-RPC) → règles métier (segment, score, disponibilité)
-→ `IF` tous les articles disponibles :
-- oui → **Gemini rédige l'e-mail** → `sale.order.n8n_send_cart_reminder` (Odoo envoie l'e-mail et l'historise) ;
-- non → `sale.order.n8n_log_cart_analysis` (note + activité pour le commercial).
-
 ## Scénarios de démonstration
 - Sur le site, ouvrir la bulle de chat : « Avez-vous le bureau en stock ? », « Où en est ma commande S00012 ? mon e-mail est … »,
   « Je veux retourner la chaise de la commande S00012, elle est abîmée », « Je veux parler à un conseiller ».
 - *Portail* : se connecter en client → *Mes retours* → *Demander un retour*.
 - *Back-office* : *Retours SAV* → approuver, réceptionner, rembourser (bon de retour stock + avoir).
-- Devis / panier en brouillon → bouton **Relancer via n8n (IA)**.
 
 ## Dépannage
 - `docker compose logs -f odoo` / `docker compose logs -f n8n` pour consulter les journaux.
 - Après modification d'un module : `docker compose exec odoo odoo -d ecommerce -u ecom_sav_retours,ecom_n8n_integration --stop-after-init --no-http` puis `docker compose restart odoo`.
-- Le chatbot répond « momentanément indisponible » : vérifier que les workflows sont publiés et que la clé Gemini est valide.
+- Le chatbot répond « momentanément indisponible » : vérifier que le workflow est publié et que la clé Gemini est valide.

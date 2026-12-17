@@ -9,7 +9,7 @@
         "width": 560,
         "color": 5
       },
-      "id": "b0b7fd25-e1e9-4607-a267-f914eda26d68",
+      "id": "a8aa648e-7ab3-4801-87a3-7de99f286fa9",
       "name": "Note 1",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
@@ -25,7 +25,7 @@
         "responseMode": "responseNode",
         "options": {}
       },
-      "id": "8f9fb20e-66a5-4331-8209-c2465067561b",
+      "id": "2e335927-b099-46bc-a29d-7c2bafd0ad88",
       "name": "Webhook Odoo - Message chatbot",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
@@ -33,34 +33,40 @@
         -360,
         200
       ],
-      "webhookId": "cf2b9896-1428-422d-be12-c11193ec8828"
+      "webhookId": "8694c608-c0d0-4d9b-b58f-a942b555371a"
     },
     {
       "parameters": {
         "assignments": {
           "assignments": [
             {
-              "id": "107cb52e-014f-4fd2-8996-969dad200abe",
+              "id": "6f32ca03-d6e3-4f94-ac99-e82f35a3041d",
               "name": "odoo_url",
               "value": "http://odoo:8069",
               "type": "string"
             },
             {
-              "id": "a3c8d3e6-1fd3-4f9e-8191-9fb8e596d2e9",
+              "id": "c8b397dc-87e6-4dd8-af2b-36ce9a187abe",
               "name": "odoo_db",
               "value": "ecommerce",
               "type": "string"
             },
             {
-              "id": "72cb751b-222f-4023-a1d2-d47c54b65868",
+              "id": "4d19d3ec-6836-4496-9b41-521cb2bd62b5",
               "name": "odoo_login",
               "value": "admin",
               "type": "string"
             },
             {
-              "id": "50c3747b-fff9-48f8-8b6f-b3cc552792da",
+              "id": "78336ce9-11b6-4ada-aff3-2ef0c4c5ea12",
               "name": "odoo_password",
               "value": "admin",
+              "type": "string"
+            },
+            {
+              "id": "9fe7d7f2-6794-49cc-82ef-3689cfc14829",
+              "name": "odoo_lang",
+              "value": "fr_FR",
               "type": "string"
             }
           ]
@@ -68,7 +74,7 @@
         "includeOtherFields": true,
         "options": {}
       },
-      "id": "12540d99-6096-442d-802f-03085242675b",
+      "id": "cdeae870-943a-4895-a71d-385d41b33145",
       "name": "Config Odoo",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
@@ -81,7 +87,7 @@
       "parameters": {
         "jsCode": "const body = $('Webhook Odoo - Message chatbot').first().json.body || {};\nconst message = String(body.message || '').trim();\nconst customer = body.customer || {};\nconst history = Array.isArray(body.history) ? body.history : [];\n// Texte de l'historique (pour l'IA) et recherche des références déjà données par le client\nconst historyText = history.map(m => (m.author === 'user' ? 'Client' : 'Assistant') + ' : ' + m.content).join('\\n');\nconst userText = history.filter(m => m.author === 'user').map(m => m.content).join(' ') + ' ' + message;\nconst last = (re) => { const all = [...userText.matchAll(re)]; return all.length ? all[all.length - 1][1] : ''; };\nconst orderRef = last(/\\b(S\\d{4,6})\\b/gi).toUpperCase();\nconst returnRef = last(/\\b(RET\\/\\d{4}\\/\\d{3,5})\\b/gi).toUpperCase();\nconst email = last(/([\\w.+-]+@[\\w-]+\\.[\\w.-]+)/g) || customer.email || '';\nreturn [{ json: {\n  message,\n  session_id: body.session_id || 'anonymous',\n  conversation_id: body.conversation_id || 0,\n  customer_name: customer.name || '',\n  logged_in: !!customer.logged_in,\n  history_text: historyText || '(aucun échange précédent)',\n  detected: { order_ref: orderRef, return_ref: returnRef, email },\n} }];"
       },
-      "id": "aee1fe38-4a78-4534-9c77-df1ec34f79ce",
+      "id": "8dd2485f-99b3-4d41-a41b-da8f42423986",
       "name": "Préparer le contexte",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -103,7 +109,7 @@
           "timeout": 30000
         }
       },
-      "id": "37c17b65-2a1e-4eb1-8040-34ae1599c603",
+      "id": "326602f2-1924-4ad6-9906-6de67b9c43dd",
       "name": "Odoo - Authentification",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -128,7 +134,7 @@
           ]
         }
       },
-      "id": "80d7144f-d86e-4343-a05d-c195fadd5119",
+      "id": "e7a63218-dcf0-4cd7-8e5e-1dfd94a93993",
       "name": "IA - Analyse de l'intention",
       "type": "@n8n/n8n-nodes-langchain.chainLlm",
       "typeVersion": 1.7,
@@ -145,7 +151,7 @@
           "maxOutputTokens": 1024
         }
       },
-      "id": "deae0211-e1f6-4d3d-8aa7-1cec25d327a8",
+      "id": "c23c9a4b-de0e-44fd-aa60-27a6b19ec256",
       "name": "Gemini (analyse)",
       "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
       "typeVersion": 1.2,
@@ -155,21 +161,21 @@
       ],
       "credentials": {
         "googlePalmApi": {
-          "id": "gemini-cred",
-          "name": "Google Gemini (PaLM) API"
+          "id": "ZGqlpXeuOH5lq4IE",
+          "name": "Google Gemini(PaLM) Api account"
         }
       }
     },
     {
       "parameters": {
-        "jsCode": "const d = $('Préparer le contexte').first().json;\nconst raw = String($json.text || $json.output || '');\nlet ai = {};\ntry { ai = JSON.parse((raw.match(/\\{[\\s\\S]*\\}/) || ['{}'])[0]); } catch (e) { ai = {}; }\nconst allowed = ['stock', 'order_status', 'return_request', 'return_status', 'human', 'general'];\nlet intent = allowed.includes(ai.intent) ? ai.intent : 'general';\n// Règles métier de secours si l'IA n'a pas répondu correctement\nif (!allowed.includes(ai.intent)) {\n  const m = d.message.toLowerCase();\n  if (/conseiller|humain|réclamation/.test(m)) intent = 'human';\n  else if (/retour|rembours|échange/.test(m)) intent = d.detected.return_ref ? 'return_status' : 'return_request';\n  else if (/commande|livraison|colis/.test(m)) intent = 'order_status';\n  else if (/stock|disponible|dispo/.test(m)) intent = 'stock';\n}\nconst reasons = ['defective', 'damaged', 'wrong_item', 'not_as_described', 'not_satisfied', 'other'];\nreturn [{ json: {\n  intent,\n  product: String(ai.product || '').trim(),\n  order_ref: String(ai.order_ref || d.detected.order_ref || '').trim().toUpperCase(),\n  return_ref: String(ai.return_ref || d.detected.return_ref || '').trim().toUpperCase(),\n  email: String(ai.email || d.detected.email || '').trim().toLowerCase(),\n  quantity: Math.max(1, parseInt(ai.quantity, 10) || 1),\n  reason: reasons.includes(ai.reason) ? ai.reason : 'other',\n  description: String(ai.description || d.message).slice(0, 500),\n} }];"
+        "jsCode": "const d = $('Préparer le contexte').first().json;\nconst raw = String($json.text || $json.output || '');\nlet ai = {};\ntry { ai = JSON.parse((raw.match(/\\{[\\s\\S]*\\}/) || ['{}'])[0]); } catch (e) { ai = {}; }\nconst allowed = ['stock', 'order_status', 'return_request', 'return_status', 'human', 'general'];\nlet intent = allowed.includes(ai.intent) ? ai.intent : 'general';\n// Règles métier de secours si l'IA n'a pas répondu correctement\nif (!allowed.includes(ai.intent)) {\n  const m = d.message.toLowerCase();\n  if (/conseiller|humain|réclamation/.test(m)) intent = 'human';\n  else if (/retour|rembours|échange/.test(m)) intent = d.detected.return_ref ? 'return_status' : 'return_request';\n  else if (/commande|livraison|colis/.test(m)) intent = 'order_status';\n  else if (/stock|disponible|dispo/.test(m)) intent = 'stock';\n}\nconst reasons = ['defective', 'damaged', 'wrong_item', 'not_as_described', 'not_satisfied', 'other'];\nreturn [{ json: {\n  intent,\n  product: String(ai.product || '').trim(),\n  product_keyword: String(ai.product || '').replace(/[’']/g, ' ').split(/\\s+/).filter(w => w.length > 3).sort((a, b) => b.length - a.length)[0] || String(ai.product || '').trim(),\n  order_ref: String(ai.order_ref || d.detected.order_ref || '').trim().toUpperCase(),\n  return_ref: String(ai.return_ref || d.detected.return_ref || '').trim().toUpperCase(),\n  email: String(ai.email || d.detected.email || '').trim().toLowerCase(),\n  quantity: Math.max(1, parseInt(ai.quantity, 10) || 1),\n  reason: reasons.includes(ai.reason) ? ai.reason : 'other',\n  description: String(ai.description || d.message).slice(0, 500),\n} }];"
       },
-      "id": "0eabf06c-19ce-492a-b132-5d773df6fa3a",
+      "id": "dfa2542e-aba4-4961-87ae-1f28527cb1c8",
       "name": "Extraire l'intention",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        740,
+        800,
         200
       ],
       "notes": "Validation JSON + règles de secours",
@@ -190,7 +196,7 @@
                 },
                 "conditions": [
                   {
-                    "id": "a5b9b0cc-655a-4a78-b750-552cdb9e698b",
+                    "id": "b9dc9c9f-5bac-4b30-bfe9-4a9574231fc6",
                     "leftValue": "={{ $json.intent }}",
                     "rightValue": "stock",
                     "operator": {
@@ -214,7 +220,7 @@
                 },
                 "conditions": [
                   {
-                    "id": "917f4809-e03e-42da-b5b3-630224d86f8c",
+                    "id": "889a963c-4f28-4f54-a9e4-00bbca8bc3c2",
                     "leftValue": "={{ $json.intent }}",
                     "rightValue": "order_status",
                     "operator": {
@@ -238,7 +244,7 @@
                 },
                 "conditions": [
                   {
-                    "id": "df7570f6-0a5c-49f3-8687-4fb9bbace812",
+                    "id": "2af87589-17e7-4b16-bae8-3ea5ae6ed399",
                     "leftValue": "={{ $json.intent }}",
                     "rightValue": "return_request",
                     "operator": {
@@ -262,7 +268,7 @@
                 },
                 "conditions": [
                   {
-                    "id": "ec2f699b-68b6-477e-9548-490608f1f89f",
+                    "id": "7d985250-287e-4097-a420-0375bd32f386",
                     "leftValue": "={{ $json.intent }}",
                     "rightValue": "return_status",
                     "operator": {
@@ -286,7 +292,7 @@
                 },
                 "conditions": [
                   {
-                    "id": "414be763-65d5-4faa-9560-72127d13d190",
+                    "id": "4cf1da44-a802-4fb7-adb3-19ab852a9259",
                     "leftValue": "={{ $json.intent }}",
                     "rightValue": "human",
                     "operator": {
@@ -307,12 +313,12 @@
           "renameFallbackOutput": "Général"
         }
       },
-      "id": "79766f06-7835-4e51-b34d-9c24c5baf5ae",
+      "id": "4a0cdcbc-a0c9-46be-b068-87f448380ce6",
       "name": "Router selon l'intention",
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
       "position": [
-        960,
+        1040,
         200
       ]
     },
@@ -322,18 +328,18 @@
         "url": "={{ $('Config Odoo').first().json.odoo_url }}/jsonrpc",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ jsonrpc: '2.0', method: 'call', params: { service: 'object', method: 'execute_kw', args: [$('Config Odoo').first().json.odoo_db, $('Odoo - Authentification').first().json.result, $('Config Odoo').first().json.odoo_password, 'product.product', 'search_read', [[['name', 'ilike', $('Extraire l\\'intention').first().json.product || ''], ['sale_ok', '=', true]]], { fields: ['display_name', 'list_price', 'qty_available', 'free_qty', 'virtual_available'], limit: 5 }] } }) }}",
+        "jsonBody": "={{ JSON.stringify({ jsonrpc: '2.0', method: 'call', params: { service: 'object', method: 'execute_kw', args: [$('Config Odoo').first().json.odoo_db, $('Odoo - Authentification').first().json.result, $('Config Odoo').first().json.odoo_password, 'product.product', 'search_read', [['&', ['sale_ok', '=', true], '|', ['name', 'ilike', $('Extraire l\\'intention').first().json.product || ''], ['name', 'ilike', $('Extraire l\\'intention').first().json.product_keyword || '']]], Object.assign({ fields: ['display_name', 'list_price', 'qty_available', 'free_qty', 'virtual_available'], limit: 5 }, { context: { lang: $('Config Odoo').first().json.odoo_lang } })] } }) }}",
         "options": {
           "timeout": 30000
         }
       },
-      "id": "e6438528-524b-4da1-b5aa-674f3ba44bcd",
+      "id": "b55b4ad5-d1db-4f49-a023-fbf6dfd8ad7f",
       "name": "Odoo - Vérifier le stock",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1220,
-        -300
+        1320,
+        -420
       ],
       "onError": "continueRegularOutput",
       "notes": "product.product.search_read",
@@ -343,13 +349,13 @@
       "parameters": {
         "jsCode": "const products = Array.isArray($json.result) ? $json.result : [];\nconst q = $('Extraire l\\'intention').first().json.product;\nlet ctx;\nif ($json.error) ctx = 'ERREUR Odoo lors de la vérification du stock.';\nelse if (!products.length) ctx = `Aucun produit trouvé pour \"${q}\" dans le catalogue.`;\nelse ctx = 'Résultat de la recherche \"' + q + '\" :\\n' + products.map(p =>\n  `- ${p.display_name} : prix ${p.list_price} ; stock disponible ${p.free_qty} ` +\n  (p.free_qty > 5 ? '(en stock)' : p.free_qty > 0 ? '(stock faible)' : '(rupture de stock' + (p.virtual_available > 0 ? ', réapprovisionnement prévu)' : ')'))\n).join('\\n');\nreturn [{ json: { odoo_context: ctx } }];"
       },
-      "id": "34bc030d-4d24-4b21-93ef-9966ceb5f58b",
+      "id": "3df60c2a-810e-468b-931a-a19264458420",
       "name": "Contexte stock",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1440,
-        -300
+        1560,
+        -420
       ]
     },
     {
@@ -363,7 +369,7 @@
           },
           "conditions": [
             {
-              "id": "cbedb012-4919-4dba-bf22-97fb3b1476d0",
+              "id": "8c0b81d6-07af-4702-8aeb-a291c3026faa",
               "leftValue": "={{ $json.order_ref }}",
               "rightValue": "",
               "operator": {
@@ -373,7 +379,7 @@
               }
             },
             {
-              "id": "1c6783ce-3e4b-4335-a9d2-7bc731541624",
+              "id": "615da559-c73f-436c-a01d-34b57396be2d",
               "leftValue": "={{ $json.email }}",
               "rightValue": "",
               "operator": {
@@ -388,13 +394,13 @@
         "looseTypeValidation": true,
         "options": {}
       },
-      "id": "cf2897d1-db07-4ef3-ad24-3adecd4e8dad",
+      "id": "20004877-d0ce-4384-92f5-1b491d187fae",
       "name": "Référence + e-mail fournis ?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1220,
-        -100
+        1320,
+        -160
       ]
     },
     {
@@ -403,18 +409,18 @@
         "url": "={{ $('Config Odoo').first().json.odoo_url }}/jsonrpc",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ jsonrpc: '2.0', method: 'call', params: { service: 'object', method: 'execute_kw', args: [$('Config Odoo').first().json.odoo_db, $('Odoo - Authentification').first().json.result, $('Config Odoo').first().json.odoo_password, 'sale.order', 'search_read', [[['name', '=ilike', $('Extraire l\\'intention').first().json.order_ref], ['partner_id.email', '=ilike', $('Extraire l\\'intention').first().json.email]]], { fields: ['name', 'state', 'date_order', 'amount_total', 'delivery_status', 'invoice_status', 'commitment_date', 'expected_date'], limit: 1 }] } }) }}",
+        "jsonBody": "={{ JSON.stringify({ jsonrpc: '2.0', method: 'call', params: { service: 'object', method: 'execute_kw', args: [$('Config Odoo').first().json.odoo_db, $('Odoo - Authentification').first().json.result, $('Config Odoo').first().json.odoo_password, 'sale.order', 'search_read', [[['name', '=ilike', $('Extraire l\\'intention').first().json.order_ref], ['partner_id.email', '=ilike', $('Extraire l\\'intention').first().json.email]]], Object.assign({ fields: ['name', 'state', 'date_order', 'amount_total', 'delivery_status', 'invoice_status', 'commitment_date', 'expected_date'], limit: 1 }, { context: { lang: $('Config Odoo').first().json.odoo_lang } })] } }) }}",
         "options": {
           "timeout": 30000
         }
       },
-      "id": "10162841-2f9b-4286-87b7-b9e998428a33",
+      "id": "5602244d-d80a-4a36-9e6b-faf6800972b9",
       "name": "Odoo - Suivi de commande",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1440,
-        -160
+        1560,
+        -240
       ],
       "onError": "continueRegularOutput",
       "notes": "sale.order.search_read",
@@ -424,13 +430,13 @@
       "parameters": {
         "jsCode": "const o = (Array.isArray($json.result) ? $json.result : [])[0];\nconst states = { draft: 'devis / panier', sent: 'devis envoyé', sale: 'confirmée', cancel: 'annulée' };\nconst delivery = { pending: 'pas encore expédiée', started: 'en préparation', partial: 'partiellement livrée', full: 'livrée' };\nconst invoice = { 'to invoice': 'à facturer', invoiced: 'facturée', no: 'rien à facturer', upselling: 'facturée' };\nlet ctx;\nif (!o) ctx = \"Aucune commande ne correspond à cette référence et à cet e-mail. Demander au client de vérifier.\";\nelse ctx = `Commande ${o.name} du ${String(o.date_order).slice(0, 10)} : statut ${states[o.state] || o.state} ; ` +\n  `livraison : ${delivery[o.delivery_status] || 'non applicable'} ; facturation : ${invoice[o.invoice_status] || o.invoice_status} ; ` +\n  `montant ${o.amount_total}` + (o.expected_date ? ` ; date de livraison prévue ${String(o.expected_date).slice(0, 10)}` : '');\nreturn [{ json: { odoo_context: ctx } }];"
       },
-      "id": "d123196b-ec54-4cfe-9c31-35f38d48c6d4",
+      "id": "05cd692f-3e49-45c7-b973-bfd978965f43",
       "name": "Contexte commande",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1660,
-        -160
+        1800,
+        -240
       ]
     },
     {
@@ -438,7 +444,7 @@
         "assignments": {
           "assignments": [
             {
-              "id": "1736223d-213d-4a95-9631-684b0d775d6d",
+              "id": "6fd539a3-3e8d-4e07-a035-62f91d8ccf5c",
               "name": "odoo_context",
               "type": "string",
               "value": "INFORMATION MANQUANTE : pour suivre la commande, demander poliment la référence de commande (ex : S00012) et l'adresse e-mail utilisée lors de l'achat."
@@ -447,13 +453,13 @@
         },
         "options": {}
       },
-      "id": "e2d29a40-49f8-4715-822f-51445bf1b057",
+      "id": "40bf9b7a-cd54-406f-a8ba-368f562b2505",
       "name": "Infos manquantes (commande)",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        1440,
-        -40
+        1560,
+        -70
       ]
     },
     {
@@ -467,7 +473,7 @@
           },
           "conditions": [
             {
-              "id": "60840209-c68e-423e-924f-0cf9f319b6c4",
+              "id": "1748312a-ba98-4db2-90cf-0bd55738ec89",
               "leftValue": "={{ $json.order_ref }}",
               "rightValue": "",
               "operator": {
@@ -477,7 +483,7 @@
               }
             },
             {
-              "id": "eb10c8f3-1469-45eb-9450-d4f94f098903",
+              "id": "a29de69c-b0ce-4d66-93dd-f3d041be6b00",
               "leftValue": "={{ $json.email }}",
               "rightValue": "",
               "operator": {
@@ -487,7 +493,7 @@
               }
             },
             {
-              "id": "05131666-f17f-471d-a01d-5ea8db9e8012",
+              "id": "ade6079b-613b-44c0-9f65-cc7280c4611e",
               "leftValue": "={{ $json.product }}",
               "rightValue": "",
               "operator": {
@@ -502,13 +508,13 @@
         "looseTypeValidation": true,
         "options": {}
       },
-      "id": "a42bfa5b-211c-4cea-a22b-34c1d8d0f112",
+      "id": "672b70d2-30d2-4aa1-a5d6-d5e4a956a375",
       "name": "Infos retour complètes ?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1220,
-        150
+        1320,
+        140
       ]
     },
     {
@@ -517,18 +523,18 @@
         "url": "={{ $('Config Odoo').first().json.odoo_url }}/jsonrpc",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ jsonrpc: '2.0', method: 'call', params: { service: 'object', method: 'execute_kw', args: [$('Config Odoo').first().json.odoo_db, $('Odoo - Authentification').first().json.result, $('Config Odoo').first().json.odoo_password, 'sav.return.request', 'api_create_return', [$('Extraire l\\'intention').first().json.order_ref, $('Extraire l\\'intention').first().json.email, $('Extraire l\\'intention').first().json.product, $('Extraire l\\'intention').first().json.quantity, $('Extraire l\\'intention').first().json.reason, $('Extraire l\\'intention').first().json.description], {}] } }) }}",
+        "jsonBody": "={{ JSON.stringify({ jsonrpc: '2.0', method: 'call', params: { service: 'object', method: 'execute_kw', args: [$('Config Odoo').first().json.odoo_db, $('Odoo - Authentification').first().json.result, $('Config Odoo').first().json.odoo_password, 'sav.return.request', 'api_create_return', [$('Extraire l\\'intention').first().json.order_ref, $('Extraire l\\'intention').first().json.email, $('Extraire l\\'intention').first().json.product, $('Extraire l\\'intention').first().json.quantity, $('Extraire l\\'intention').first().json.reason, $('Extraire l\\'intention').first().json.description], Object.assign({}, { context: { lang: $('Config Odoo').first().json.odoo_lang } })] } }) }}",
         "options": {
           "timeout": 30000
         }
       },
-      "id": "bede2cb4-3ff7-4644-a2d8-acc4c0607078",
+      "id": "730deab5-6c3f-405c-8b00-91c2b398aa11",
       "name": "Odoo - Créer la demande de retour (module SAV)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1440,
-        90
+        1560,
+        60
       ],
       "onError": "continueRegularOutput",
       "notes": "Module custom ecom_sav_retours",
@@ -538,13 +544,13 @@
       "parameters": {
         "jsCode": "const r = $json.result || {};\nconst ctx = r.success\n  ? `Demande de retour créée dans Odoo : référence ${r.reference}. Elle est soumise au service après-vente, le client recevra un e-mail de confirmation et une réponse sous 48 h.`\n  : `La demande de retour n'a pas pu être enregistrée : ${r.message || 'erreur technique'}.`;\nreturn [{ json: { odoo_context: ctx } }];"
       },
-      "id": "820f7a19-da60-42a1-8561-5b02ea79ba73",
+      "id": "34d502f7-9f88-4440-b6a4-ed65c1491a3d",
       "name": "Contexte retour",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1660,
-        90
+        1800,
+        60
       ]
     },
     {
@@ -552,7 +558,7 @@
         "assignments": {
           "assignments": [
             {
-              "id": "25e3c0bb-19b7-4c1c-81ed-5f0796671d4c",
+              "id": "17a66aa7-9c35-4c8a-bebf-03b2412a6bc3",
               "name": "odoo_context",
               "type": "string",
               "value": "={{ 'INFORMATION MANQUANTE pour créer le retour. Déjà connu : ' + JSON.stringify({commande: $json.order_ref, email: $json.email, produit: $json.product}) + '. Demander ce qui manque (référence de commande, e-mail d\\'achat, produit concerné) ainsi que le motif.' }}"
@@ -561,13 +567,13 @@
         },
         "options": {}
       },
-      "id": "0ec84b47-da6d-4452-a07b-04eaf3f7fb5f",
+      "id": "a0392966-9da4-4f62-a1b4-23849f0ab5f7",
       "name": "Infos manquantes (retour)",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        1440,
-        210
+        1560,
+        230
       ]
     },
     {
@@ -581,7 +587,7 @@
           },
           "conditions": [
             {
-              "id": "32ffcc98-c517-44a0-813e-08ee78eb1ba2",
+              "id": "d45b941a-c942-4e44-8b3a-ca1f4181de55",
               "leftValue": "={{ $json.return_ref }}",
               "rightValue": "",
               "operator": {
@@ -591,7 +597,7 @@
               }
             },
             {
-              "id": "b18c18ed-bb7d-4209-8e41-2a23668ea78f",
+              "id": "ab14abc5-081e-479f-b101-3506729a8f7a",
               "leftValue": "={{ $json.email }}",
               "rightValue": "",
               "operator": {
@@ -606,13 +612,13 @@
         "looseTypeValidation": true,
         "options": {}
       },
-      "id": "3289c5bb-db65-44c2-9821-6b45c538f62e",
+      "id": "c9cb0823-9b5b-48af-be40-dc4022bfd4dd",
       "name": "Référence retour fournie ?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1220,
-        400
+        1320,
+        440
       ]
     },
     {
@@ -621,18 +627,18 @@
         "url": "={{ $('Config Odoo').first().json.odoo_url }}/jsonrpc",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ jsonrpc: '2.0', method: 'call', params: { service: 'object', method: 'execute_kw', args: [$('Config Odoo').first().json.odoo_db, $('Odoo - Authentification').first().json.result, $('Config Odoo').first().json.odoo_password, 'sav.return.request', 'api_get_return_status', [$('Extraire l\\'intention').first().json.return_ref, $('Extraire l\\'intention').first().json.email], {}] } }) }}",
+        "jsonBody": "={{ JSON.stringify({ jsonrpc: '2.0', method: 'call', params: { service: 'object', method: 'execute_kw', args: [$('Config Odoo').first().json.odoo_db, $('Odoo - Authentification').first().json.result, $('Config Odoo').first().json.odoo_password, 'sav.return.request', 'api_get_return_status', [$('Extraire l\\'intention').first().json.return_ref, $('Extraire l\\'intention').first().json.email], Object.assign({}, { context: { lang: $('Config Odoo').first().json.odoo_lang } })] } }) }}",
         "options": {
           "timeout": 30000
         }
       },
-      "id": "5ca6b87e-5aa9-4329-acc0-8e69e57c2cb6",
+      "id": "f870d447-68da-4924-bfde-5b126a8ece7d",
       "name": "Odoo - Statut du retour",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1440,
-        340
+        1560,
+        360
       ],
       "onError": "continueRegularOutput",
       "notes": "sav.return.request.api_get_return_status",
@@ -642,13 +648,13 @@
       "parameters": {
         "jsCode": "const r = $json.result || {};\nconst ctx = r.success\n  ? `Demande de retour ${r.reference} (commande ${r.order}) : statut « ${r.state} », solution : ${r.resolution}, montant concerné ${r.amount}.`\n  : 'Demande de retour introuvable pour cette référence et cet e-mail.';\nreturn [{ json: { odoo_context: ctx } }];"
       },
-      "id": "14381e7b-8bc2-4758-a275-3e3040402ff3",
+      "id": "a1f86fa9-5b75-4e18-b18e-ed36a00ab110",
       "name": "Contexte statut retour",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1660,
-        340
+        1800,
+        360
       ]
     },
     {
@@ -656,7 +662,7 @@
         "assignments": {
           "assignments": [
             {
-              "id": "d05ce23d-d55f-473d-bbaf-5c1480fd5f98",
+              "id": "9215d984-c930-4a86-9819-d1ab95ba665e",
               "name": "odoo_context",
               "type": "string",
               "value": "INFORMATION MANQUANTE : demander la référence de la demande de retour (ex : RET/2026/0001) et l'e-mail du client."
@@ -665,13 +671,13 @@
         },
         "options": {}
       },
-      "id": "0717d915-80c0-4ed9-a0af-fca8cff503e4",
+      "id": "a8521ae4-1bf3-4f9e-87e5-6c01e9f6ad59",
       "name": "Infos manquantes (statut retour)",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        1440,
-        460
+        1560,
+        530
       ]
     },
     {
@@ -680,18 +686,18 @@
         "url": "={{ $('Config Odoo').first().json.odoo_url }}/jsonrpc",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ jsonrpc: '2.0', method: 'call', params: { service: 'object', method: 'execute_kw', args: [$('Config Odoo').first().json.odoo_db, $('Odoo - Authentification').first().json.result, $('Config Odoo').first().json.odoo_password, 'ecom.chatbot.conversation', 'n8n_flag_escalation', [$('Préparer le contexte').first().json.conversation_id, 'Message du client : ' + $('Préparer le contexte').first().json.message, $('Extraire l\\'intention').first().json.email], {}] } }) }}",
+        "jsonBody": "={{ JSON.stringify({ jsonrpc: '2.0', method: 'call', params: { service: 'object', method: 'execute_kw', args: [$('Config Odoo').first().json.odoo_db, $('Odoo - Authentification').first().json.result, $('Config Odoo').first().json.odoo_password, 'ecom.chatbot.conversation', 'n8n_flag_escalation', [$('Préparer le contexte').first().json.conversation_id, 'Message du client : ' + $('Préparer le contexte').first().json.message, $('Extraire l\\'intention').first().json.email], Object.assign({}, { context: { lang: $('Config Odoo').first().json.odoo_lang } })] } }) }}",
         "options": {
           "timeout": 30000
         }
       },
-      "id": "f2d28b3f-aaee-4620-9cc0-62166e65d90e",
+      "id": "0428be21-5232-4873-b0a4-a36c270b2d89",
       "name": "Odoo - Escalade vers un conseiller",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1220,
-        620
+        1320,
+        720
       ],
       "onError": "continueRegularOutput",
       "notes": "Crée une activité pour le responsable des ventes",
@@ -701,13 +707,13 @@
       "parameters": {
         "jsCode": "const ok = ($json.result || {}).success;\nreturn [{ json: { odoo_context: ok\n  ? 'La conversation a été transmise à un conseiller humain (activité créée dans Odoo). Rassurer le client : il sera recontacté rapidement ; s\\'il n\\'a pas donné son e-mail, le lui demander.'\n  : 'Impossible de transmettre à un conseiller pour le moment : proposer la page Contact du site.' } }];"
       },
-      "id": "676c9fe3-a694-42b8-b294-dd8518aa85a8",
+      "id": "2defb77c-afea-49d0-84d9-e4b61ff7e398",
       "name": "Contexte escalade",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1440,
-        620
+        1560,
+        720
       ]
     },
     {
@@ -716,18 +722,18 @@
         "url": "={{ $('Config Odoo').first().json.odoo_url }}/jsonrpc",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ jsonrpc: '2.0', method: 'call', params: { service: 'object', method: 'execute_kw', args: [$('Config Odoo').first().json.odoo_db, $('Odoo - Authentification').first().json.result, $('Config Odoo').first().json.odoo_password, 'product.template', 'search_read', [[['sale_ok', '=', true], ['is_published', '=', true]]], { fields: ['name', 'list_price'], limit: 8, order: 'website_sequence asc' }] } }) }}",
+        "jsonBody": "={{ JSON.stringify({ jsonrpc: '2.0', method: 'call', params: { service: 'object', method: 'execute_kw', args: [$('Config Odoo').first().json.odoo_db, $('Odoo - Authentification').first().json.result, $('Config Odoo').first().json.odoo_password, 'product.template', 'search_read', [[['sale_ok', '=', true], ['is_published', '=', true]]], Object.assign({ fields: ['name', 'list_price'], limit: 8, order: 'website_sequence asc' }, { context: { lang: $('Config Odoo').first().json.odoo_lang } })] } }) }}",
         "options": {
           "timeout": 30000
         }
       },
-      "id": "e01f2302-ec44-4b4f-a080-d6aef33a7704",
+      "id": "1b43be0c-5c54-4d4b-ad39-87f2a61703c2",
       "name": "Odoo - Catalogue (recommandations)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1220,
-        820
+        1320,
+        900
       ],
       "onError": "continueRegularOutput",
       "notes": "product.template.search_read",
@@ -737,13 +743,13 @@
       "parameters": {
         "jsCode": "const items = Array.isArray($json.result) ? $json.result : [];\nconst ctx = items.length\n  ? 'Quelques produits du catalogue (à recommander si pertinent) :\\n' + items.map(p => `- ${p.name} : ${p.list_price}`).join('\\n')\n  : 'Catalogue non disponible.';\nreturn [{ json: { odoo_context: ctx } }];"
       },
-      "id": "c4da15a4-7844-4778-a74d-67a2bd621b8e",
+      "id": "6246d2f2-1035-49f8-ab61-c0f60d50717f",
       "name": "Contexte général",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1440,
-        820
+        1560,
+        900
       ]
     },
     {
@@ -755,12 +761,12 @@
           "maxIterations": 5
         }
       },
-      "id": "af0ad87c-d021-466c-9acf-eb41e4f8eaee",
+      "id": "f0f2ad25-d7f3-4692-8778-8d29469467e5",
       "name": "Agent IA - Service client",
       "type": "@n8n/n8n-nodes-langchain.agent",
       "typeVersion": 3.1,
       "position": [
-        1900,
+        2100,
         200
       ]
     },
@@ -772,18 +778,18 @@
           "maxOutputTokens": 1024
         }
       },
-      "id": "d271076b-2a91-42e2-a6cd-5206c6a9e7e5",
+      "id": "b680e4f9-9737-4b2a-9dc1-f95cb29534ad",
       "name": "Gemini (réponse)",
       "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
       "typeVersion": 1.2,
       "position": [
-        1840,
+        2040,
         420
       ],
       "credentials": {
         "googlePalmApi": {
-          "id": "gemini-cred",
-          "name": "Google Gemini (PaLM) API"
+          "id": "ZGqlpXeuOH5lq4IE",
+          "name": "Google Gemini(PaLM) Api account"
         }
       }
     },
@@ -793,12 +799,12 @@
         "sessionKey": "={{ $('Préparer le contexte').first().json.session_id }}",
         "contextWindowLength": 10
       },
-      "id": "04bdf645-21d4-4ad6-80af-bf75c68ded67",
+      "id": "ed1921ab-4c3c-4e55-a9dd-ac03fd7b2afa",
       "name": "Mémoire de conversation",
       "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
       "typeVersion": 1.3,
       "position": [
-        2000,
+        2200,
         420
       ]
     },
@@ -806,12 +812,12 @@
       "parameters": {
         "jsCode": "const intent = $('Extraire l\\'intention').first().json.intent;\nreturn [{ json: {\n  reply: String($json.output || $json.text || '').trim() || \"Désolé, je n'ai pas pu traiter votre demande.\",\n  escalate: intent === 'human',\n  intent,\n} }];"
       },
-      "id": "685dc2df-27e6-4d9e-996e-02160fcefd35",
+      "id": "e1ae68b1-32ce-4b94-b4e3-8e548bd064c6",
       "name": "Formater la réponse",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2140,
+        2340,
         200
       ]
     },
@@ -821,12 +827,12 @@
         "responseBody": "={{ JSON.stringify($json) }}",
         "options": {}
       },
-      "id": "d8c21250-c4fb-4529-96e9-0360eda2c4b1",
+      "id": "a719bfcd-ecf9-44c0-a772-49ce4399d115",
       "name": "Répondre à Odoo",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        2360,
+        2560,
         200
       ]
     }
@@ -1229,5 +1235,5 @@
     "templateCredsSetupCompleted": false
   },
   "tags": [],
-  "versionId": "a0c06614-8319-4157-9b83-1f23f15f392e"
+  "versionId": "cdf6ef82-8bcc-4d5d-9db7-b01eaf825f1e"
 }

@@ -340,12 +340,15 @@ class SavReturnRequest(models.Model):
             return {'success': False, 'message': "Commande introuvable ou e-mail ne correspondant pas à la commande."}
         product_lines = order.order_line.filtered(lambda l: l.product_id and not l.display_type)
         search = (product_name or '').strip().lower()
-        sale_line = product_lines.filtered(lambda l: search and search in l.product_id.display_name.lower())[:1]
+        def label(line):
+            # Nom du produit + description de la ligne (dans la langue de la commande)
+            return ('%s %s' % (line.product_id.display_name, line.name or '')).lower().replace('’', "'")
+        search = search.replace('’', "'")
+        sale_line = product_lines.filtered(lambda l: search and search in label(l))[:1]
         if not sale_line:
             # Correspondance souple : un mot significatif du nom cité suffit
-            words = [w for w in search.replace('-', ' ').split() if len(w) > 3]
-            sale_line = product_lines.filtered(
-                lambda l: any(w in l.product_id.display_name.lower() for w in words))[:1]
+            words = [w for w in search.replace('-', ' ').replace("'", ' ').split() if len(w) > 3]
+            sale_line = product_lines.filtered(lambda l: any(w in label(l) for w in words))[:1]
         if not sale_line:
             return {'success': False, 'message': "Le produit '%s' ne fait pas partie de la commande %s." % (product_name, order.name)}
         if reason not in dict(RETURN_REASONS):
@@ -365,8 +368,8 @@ class SavReturnRequest(models.Model):
             request.action_submit()
         except (UserError, ValidationError) as e:
             message = e.args[0] if e.args else str(e)
-            request.message_post(body=_("Soumission automatique impossible : %s", message))
-            return {'success': False, 'reference': request.name, 'message': message}
+            request.unlink()
+            return {'success': False, 'message': message}
         return {
             'success': True,
             'reference': request.name,

@@ -8,7 +8,6 @@ _logger = logging.getLogger(__name__)
 
 DEFAULT_BASE_URL = 'http://n8n:5678'
 DEFAULT_CHATBOT_PATH = '/webhook/odoo-chatbot'
-DEFAULT_CART_PATH = '/webhook/odoo-abandoned-cart'
 
 
 class N8nClient(models.AbstractModel):
@@ -23,10 +22,7 @@ class N8nClient(models.AbstractModel):
     @api.model
     def _get_url(self, flow):
         base = self._get_param('base_url', DEFAULT_BASE_URL).rstrip('/')
-        if flow == 'chatbot':
-            path = self._get_param('chatbot_path', DEFAULT_CHATBOT_PATH)
-        else:
-            path = self._get_param('cart_path', DEFAULT_CART_PATH)
+        path = self._get_param('%s_path' % flow, DEFAULT_CHATBOT_PATH)
         return base + '/' + path.lstrip('/')
 
     @api.model

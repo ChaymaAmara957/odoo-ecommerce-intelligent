@@ -94,6 +94,4 @@
               parent="website_sale.menu_ecommerce" sequence="15"/>
     <menuitem id="menu_chatbot_conversations" name="Conversations chatbot"
               parent="menu_ecom_ai_assistant" action="action_chatbot_conversation" sequence="1"/>
-    <menuitem id="menu_n8n_abandoned_carts" name="Paniers abandonnés (relance IA)"
-              parent="menu_ecom_ai_assistant" action="website_sale.action_view_abandoned_tree" sequence="2"/>
 </odoo>

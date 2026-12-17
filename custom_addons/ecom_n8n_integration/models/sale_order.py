@@ -1,5 +1,7 @@
 import logging
 
+from markupsafe import Markup
+
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 from odoo.tools import html2plaintext
@@ -107,7 +109,8 @@ class SaleOrder(models.Model):
         })
         mail.send()
         order.message_post(
-            body=_("Relance du panier abandonné envoyée par n8n (IA) : <b>%s</b><br/>%s", subject, html2plaintext(body_html or '')[:500]),
+            body=Markup(_("Relance du panier abandonné envoyée par n8n (IA) : <b>%(subject)s</b><br/>%(text)s")) % {
+                'subject': subject, 'text': html2plaintext(body_html or '')[:500]},
             subtype_xmlid='mail.mt_note',
         )
         order.write({

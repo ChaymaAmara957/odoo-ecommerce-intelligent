@@ -9,7 +9,7 @@
         "width": 600,
         "color": 4
       },
-      "id": "ceed9b9c-2c23-42fb-a612-923756c66242",
+      "id": "f22814b3-44bb-43cf-9ab5-a80d501a6c2d",
       "name": "Note 1",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
@@ -25,7 +25,7 @@
         "responseMode": "onReceived",
         "options": {}
       },
-      "id": "a7ddd662-f0af-419f-8f96-35562490860d",
+      "id": "e6b81739-9f99-45f9-bc9b-1a2e39ed25de",
       "name": "Webhook Odoo - Paniers abandonnés",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
@@ -33,38 +33,44 @@
         -360,
         200
       ],
-      "webhookId": "115c020a-1f29-4fd7-b5c8-ae49ad1a4b1d"
+      "webhookId": "6b420799-d112-44fc-8102-1ff07dad98ce"
     },
     {
       "parameters": {
         "assignments": {
           "assignments": [
             {
-              "id": "5478df75-df7c-461d-8ac5-42a10267bc4f",
+              "id": "4373f37b-69e7-49fb-ac0b-075f0992500e",
               "name": "odoo_url",
               "value": "http://odoo:8069",
               "type": "string"
             },
             {
-              "id": "e66a5e05-6539-4d4d-b946-e97400feebb8",
+              "id": "3f9a8f09-cf28-4333-8c0d-3cedf5b45fd0",
               "name": "odoo_db",
               "value": "ecommerce",
               "type": "string"
             },
             {
-              "id": "77f0b31e-ba39-42b6-967d-32f71ed17b41",
+              "id": "b6c966fb-412a-4ab6-8480-49e198edd128",
               "name": "odoo_login",
               "value": "admin",
               "type": "string"
             },
             {
-              "id": "d796aa9e-23fe-4d43-8d1e-52c041fc338c",
+              "id": "92f14537-292f-4bc3-b27f-172240ddfb72",
               "name": "odoo_password",
               "value": "admin",
               "type": "string"
             },
             {
-              "id": "6798ee2d-3208-4ce0-9798-331b46696491",
+              "id": "b5943c18-7017-4655-ac56-09f5fae715e4",
+              "name": "odoo_lang",
+              "value": "fr_FR",
+              "type": "string"
+            },
+            {
+              "id": "33bc2b80-b92c-4368-9847-6fcab95a32a2",
               "name": "seuil_panier_eleve",
               "value": 200,
               "type": "number"
@@ -74,7 +80,7 @@
         "includeOtherFields": true,
         "options": {}
       },
-      "id": "d698a279-01af-474b-9ec1-d96cb0567a64",
+      "id": "1a57ed2d-9632-4f38-b308-17ab6a0f1118",
       "name": "Config Odoo",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
@@ -94,7 +100,7 @@
           "timeout": 30000
         }
       },
-      "id": "ab481dc1-471a-4a5e-8def-5d9d3024a7d4",
+      "id": "6aa041cf-5dc3-495d-93a1-384ec17ec3af",
       "name": "Odoo - Authentification",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -110,7 +116,7 @@
       "parameters": {
         "jsCode": "const body = $('Webhook Odoo - Paniers abandonnés').first().json.body || {};\nconst ids = Array.isArray(body.order_ids) ? body.order_ids : [];\nreturn ids.map(id => ({ json: { order_id: id } }));"
       },
-      "id": "c8eae79b-9b05-4a35-a6f9-704240e45927",
+      "id": "45ee262e-1b49-4eee-a2b8-c4ea635fa5b4",
       "name": "Liste des paniers",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -123,7 +129,7 @@
       "parameters": {
         "options": {}
       },
-      "id": "4f4668e1-bf3a-4203-a436-e3e0c53b70f0",
+      "id": "e73b83b4-4a84-41fe-ad81-48d59e10fef8",
       "name": "Boucle sur les paniers",
       "type": "n8n-nodes-base.splitInBatches",
       "typeVersion": 3,
@@ -134,7 +140,7 @@
     },
     {
       "parameters": {},
-      "id": "155e5073-38bb-4e74-a0dc-259a48a6fe4d",
+      "id": "2e26ceca-8791-4d29-a0b3-58aef285bab9",
       "name": "Fin du traitement",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
@@ -149,12 +155,12 @@
         "url": "={{ $('Config Odoo').first().json.odoo_url }}/jsonrpc",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ jsonrpc: '2.0', method: 'call', params: { service: 'object', method: 'execute_kw', args: [$('Config Odoo').first().json.odoo_db, $('Odoo - Authentification').first().json.result, $('Config Odoo').first().json.odoo_password, 'sale.order', 'read', [[$('Boucle sur les paniers').first().json.order_id]], { fields: ['name', 'state', 'partner_id', 'amount_total', 'currency_id', 'order_line', 'date_order', 'website_id'] }] } }) }}",
+        "jsonBody": "={{ JSON.stringify({ jsonrpc: '2.0', method: 'call', params: { service: 'object', method: 'execute_kw', args: [$('Config Odoo').first().json.odoo_db, $('Odoo - Authentification').first().json.result, $('Config Odoo').first().json.odoo_password, 'sale.order', 'read', [[$('Boucle sur les paniers').first().json.order_id]], Object.assign({ fields: ['name', 'state', 'partner_id', 'amount_total', 'currency_id', 'order_line', 'date_order', 'website_id'] }, { context: { lang: $('Config Odoo').first().json.odoo_lang } })] } }) }}",
         "options": {
           "timeout": 30000
         }
       },
-      "id": "a94acfcb-2c36-4223-824a-e0feb30f273e",
+      "id": "30ad9f2f-464b-4cb1-975a-118edc73b746",
       "name": "Odoo - Lire le panier",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -177,7 +183,7 @@
           },
           "conditions": [
             {
-              "id": "efbb4abd-c496-41d0-8e0c-3a85e5d3e895",
+              "id": "b08bac9f-d524-4744-925c-150fdc672b90",
               "leftValue": "={{ ($json.result || [{}])[0].state }}",
               "operator": {
                 "type": "string",
@@ -191,7 +197,7 @@
         "looseTypeValidation": true,
         "options": {}
       },
-      "id": "69d99a12-bf28-4422-bbaa-38308ab4f2be",
+      "id": "dcb00c78-492c-4ec9-9f30-e9ee2855e30f",
       "name": "Toujours un panier ?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -202,7 +208,7 @@
     },
     {
       "parameters": {},
-      "id": "371d20cb-61e5-480c-8e84-16f807c59a30",
+      "id": "cdecd162-8975-4a79-8f0d-8129a09583c8",
       "name": "Ignorer (déjà commandé)",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
@@ -217,12 +223,12 @@
         "url": "={{ $('Config Odoo').first().json.odoo_url }}/jsonrpc",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ jsonrpc: '2.0', method: 'call', params: { service: 'object', method: 'execute_kw', args: [$('Config Odoo').first().json.odoo_db, $('Odoo - Authentification').first().json.result, $('Config Odoo').first().json.odoo_password, 'sale.order.line', 'search_read', [[['order_id', '=', $('Boucle sur les paniers').first().json.order_id], ['display_type', '=', false]]], { fields: ['product_id', 'name', 'product_uom_qty', 'price_unit', 'price_total'] }] } }) }}",
+        "jsonBody": "={{ JSON.stringify({ jsonrpc: '2.0', method: 'call', params: { service: 'object', method: 'execute_kw', args: [$('Config Odoo').first().json.odoo_db, $('Odoo - Authentification').first().json.result, $('Config Odoo').first().json.odoo_password, 'sale.order.line', 'search_read', [[['order_id', '=', $('Boucle sur les paniers').first().json.order_id], ['display_type', '=', false]]], Object.assign({ fields: ['product_id', 'name', 'product_uom_qty', 'price_unit', 'price_total'] }, { context: { lang: $('Config Odoo').first().json.odoo_lang } })] } }) }}",
         "options": {
           "timeout": 30000
         }
       },
-      "id": "46ffb1b2-bb44-403b-8fda-842998f4e128",
+      "id": "36517993-00da-420e-ac6d-f6b01ceaa27a",
       "name": "Odoo - Lignes du panier",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -240,12 +246,12 @@
         "url": "={{ $('Config Odoo').first().json.odoo_url }}/jsonrpc",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ jsonrpc: '2.0', method: 'call', params: { service: 'object', method: 'execute_kw', args: [$('Config Odoo').first().json.odoo_db, $('Odoo - Authentification').first().json.result, $('Config Odoo').first().json.odoo_password, 'product.product', 'read', [($json.result || []).map(l => l.product_id[0])], { fields: ['display_name', 'free_qty', 'is_storable', 'type'] }] } }) }}",
+        "jsonBody": "={{ JSON.stringify({ jsonrpc: '2.0', method: 'call', params: { service: 'object', method: 'execute_kw', args: [$('Config Odoo').first().json.odoo_db, $('Odoo - Authentification').first().json.result, $('Config Odoo').first().json.odoo_password, 'product.product', 'read', [($json.result || []).map(l => l.product_id[0])], Object.assign({ fields: ['display_name', 'free_qty', 'is_storable', 'type'] }, { context: { lang: $('Config Odoo').first().json.odoo_lang } })] } }) }}",
         "options": {
           "timeout": 30000
         }
       },
-      "id": "a7af7a8a-3de9-47b9-b7df-fcfdd3629a91",
+      "id": "065ebc51-e84b-4138-8e84-33d36f662768",
       "name": "Odoo - Stock des produits",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -263,12 +269,12 @@
         "url": "={{ $('Config Odoo').first().json.odoo_url }}/jsonrpc",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ jsonrpc: '2.0', method: 'call', params: { service: 'object', method: 'execute_kw', args: [$('Config Odoo').first().json.odoo_db, $('Odoo - Authentification').first().json.result, $('Config Odoo').first().json.odoo_password, 'sale.order', 'search_count', [[['partner_id', '=', $('Odoo - Lire le panier').first().json.result[0].partner_id[0]], ['state', '=', 'sale']]], {}] } }) }}",
+        "jsonBody": "={{ JSON.stringify({ jsonrpc: '2.0', method: 'call', params: { service: 'object', method: 'execute_kw', args: [$('Config Odoo').first().json.odoo_db, $('Odoo - Authentification').first().json.result, $('Config Odoo').first().json.odoo_password, 'sale.order', 'search_count', [[['partner_id', '=', $('Odoo - Lire le panier').first().json.result[0].partner_id[0]], ['state', '=', 'sale']]], Object.assign({}, { context: { lang: $('Config Odoo').first().json.odoo_lang } })] } }) }}",
         "options": {
           "timeout": 30000
         }
       },
-      "id": "9d1f7d88-bb4e-4542-b75b-bcdf1cc45146",
+      "id": "73a93fd6-82b2-488f-afba-dd2d8db4e244",
       "name": "Odoo - Historique client",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -284,7 +290,7 @@
       "parameters": {
         "jsCode": "const order = $('Odoo - Lire le panier').first().json.result[0];\nconst lines = $('Odoo - Lignes du panier').first().json.result || [];\nconst products = $('Odoo - Stock des produits').first().json.result || [];\nconst nbOrders = Number($json.result || 0);\nconst seuil = Number($('Config Odoo').first().json.seuil_panier_eleve || 200);\nconst stockById = Object.fromEntries(products.map(p => [p.id, p]));\nconst items = lines.map(l => {\n  const p = stockById[l.product_id[0]] || {};\n  const tracked = p.is_storable === true;\n  const available = !tracked || (p.free_qty || 0) >= l.product_uom_qty;\n  return { produit: l.product_id[1], quantite: l.product_uom_qty, total: l.price_total, disponible: available };\n});\nconst unavailable = items.filter(i => !i.disponible);\nconst segment = nbOrders >= 5 ? 'VIP' : nbOrders >= 1 ? 'client fidèle' : 'nouveau client';\nconst hoursAgo = Math.round((Date.now() - new Date(String(order.date_order).replace(' ', 'T') + 'Z').getTime()) / 3600000);\nlet score = 40;\nif (order.amount_total >= seuil) score += 25;\nif (segment !== 'nouveau client') score += 20;\nif (hoursAgo <= 48) score += 15;\nif (unavailable.length) score -= 40;\nconst analysis = `Panier ${order.name} de ${order.partner_id[1]} (${segment}, ${nbOrders} commande(s) passée(s)) : ` +\n  `${items.length} article(s), ${order.amount_total} ${order.currency_id[1]}, abandonné depuis ${hoursAgo} h. ` +\n  `Score de récupération : ${Math.max(0, Math.min(100, score))}/100.` +\n  (unavailable.length ? ` Articles en rupture : ${unavailable.map(i => i.produit).join(', ')}.` : ' Tous les articles sont disponibles.');\nreturn [{ json: {\n  order_id: order.id, order_name: order.name, customer: order.partner_id[1], segment,\n  amount_total: order.amount_total, currency: order.currency_id[1], high_value: order.amount_total >= seuil,\n  items, all_available: unavailable.length === 0, analysis,\n} }];"
       },
-      "id": "c7690e4b-099e-4b56-b4f4-2a7f50bff34c",
+      "id": "e898cf02-18c4-4b5f-ba72-418fbdef1154",
       "name": "Analyse du panier (règles métier)",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -306,7 +312,7 @@
           },
           "conditions": [
             {
-              "id": "d63899d2-66c7-44c2-861c-8022ad14ba2b",
+              "id": "f889dcf0-5a2f-4203-9955-b19173b9f0ee",
               "leftValue": "={{ $json.all_available }}",
               "operator": {
                 "type": "boolean",
@@ -320,7 +326,7 @@
         "looseTypeValidation": true,
         "options": {}
       },
-      "id": "a423dfea-cd2a-4274-a105-63587c14be06",
+      "id": "07015327-39d2-4482-a500-85d576a1f362",
       "name": "Tous les articles disponibles ?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -342,7 +348,7 @@
           ]
         }
       },
-      "id": "2e9295bd-0429-4574-94c3-fc5ae040aa57",
+      "id": "d5de916e-f458-4633-9f2d-15f47004f274",
       "name": "IA - Rédaction de l'e-mail de relance",
       "type": "@n8n/n8n-nodes-langchain.chainLlm",
       "typeVersion": 1.7,
@@ -359,7 +365,7 @@
           "maxOutputTokens": 1024
         }
       },
-      "id": "5bb04b09-6189-44ce-82ea-9dfb704327df",
+      "id": "5cd822f6-2ab8-4543-a853-794285cf789c",
       "name": "Gemini (rédaction)",
       "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
       "typeVersion": 1.2,
@@ -369,8 +375,8 @@
       ],
       "credentials": {
         "googlePalmApi": {
-          "id": "gemini-cred",
-          "name": "Google Gemini (PaLM) API"
+          "id": "ZGqlpXeuOH5lq4IE",
+          "name": "Google Gemini(PaLM) Api account"
         }
       }
     },
@@ -378,7 +384,7 @@
       "parameters": {
         "jsCode": "const a = $('Analyse du panier (règles métier)').first().json;\nconst raw = String($json.text || '');\nlet mail = {};\ntry { mail = JSON.parse((raw.match(/\\{[\\s\\S]*\\}/) || ['{}'])[0]); } catch (e) { mail = {}; }\nconst subject = mail.subject || `${a.customer}, votre panier vous attend`;\nconst body = mail.body_html || `<p>Bonjour ${a.customer},</p><p>Vous avez laissé ${a.items.map(i => i.produit).join(', ')} dans votre panier. Ils sont toujours disponibles !</p>`;\nreturn [{ json: { order_id: a.order_id, subject, body_html: body, analysis: a.analysis } }];"
       },
-      "id": "99dfb7db-5f99-44d7-9c36-9db0c4d6d5c8",
+      "id": "9799a61d-2240-4f6b-ae6a-af056bd7cf90",
       "name": "Extraire l'e-mail",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -393,12 +399,12 @@
         "url": "={{ $('Config Odoo').first().json.odoo_url }}/jsonrpc",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ jsonrpc: '2.0', method: 'call', params: { service: 'object', method: 'execute_kw', args: [$('Config Odoo').first().json.odoo_db, $('Odoo - Authentification').first().json.result, $('Config Odoo').first().json.odoo_password, 'sale.order', 'n8n_send_cart_reminder', [[$json.order_id], $json.subject, $json.body_html, $json.analysis], {}] } }) }}",
+        "jsonBody": "={{ JSON.stringify({ jsonrpc: '2.0', method: 'call', params: { service: 'object', method: 'execute_kw', args: [$('Config Odoo').first().json.odoo_db, $('Odoo - Authentification').first().json.result, $('Config Odoo').first().json.odoo_password, 'sale.order', 'n8n_send_cart_reminder', [[$json.order_id], $json.subject, $json.body_html, $json.analysis], Object.assign({}, { context: { lang: $('Config Odoo').first().json.odoo_lang } })] } }) }}",
         "options": {
           "timeout": 30000
         }
       },
-      "id": "9cce358a-3def-4823-9b48-95598e6eb2a9",
+      "id": "83c57fba-7376-476a-83d6-b94fc5c7950a",
       "name": "Odoo - Envoyer la relance",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -416,18 +422,18 @@
         "url": "={{ $('Config Odoo').first().json.odoo_url }}/jsonrpc",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ jsonrpc: '2.0', method: 'call', params: { service: 'object', method: 'execute_kw', args: [$('Config Odoo').first().json.odoo_db, $('Odoo - Authentification').first().json.result, $('Config Odoo').first().json.odoo_password, 'sale.order', 'n8n_log_cart_analysis', [[$json.order_id], $json.analysis, 'skipped'], {}] } }) }}",
+        "jsonBody": "={{ JSON.stringify({ jsonrpc: '2.0', method: 'call', params: { service: 'object', method: 'execute_kw', args: [$('Config Odoo').first().json.odoo_db, $('Odoo - Authentification').first().json.result, $('Config Odoo').first().json.odoo_password, 'sale.order', 'n8n_log_cart_analysis', [[$json.order_id], $json.analysis, 'skipped'], Object.assign({}, { context: { lang: $('Config Odoo').first().json.odoo_lang } })] } }) }}",
         "options": {
           "timeout": 30000
         }
       },
-      "id": "32af9895-9119-4bb4-a3eb-cd4bde25854d",
+      "id": "28062063-9c6b-4904-a7c5-a9f6b744e4b5",
       "name": "Odoo - Signaler la rupture (activité)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
         2320,
-        360
+        520
       ],
       "onError": "continueRegularOutput",
       "notes": "Activité pour le commercial",
@@ -665,5 +671,5 @@
     "templateCredsSetupCompleted": false
   },
   "tags": [],
-  "versionId": "17c9596a-2286-44bc-b13c-d6a1167fb6f7"
+  "versionId": "6bfa4392-822e-4091-aadc-df419d616688"
 }
